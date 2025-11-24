@@ -1,0 +1,427 @@
+'use client';
+
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import {
+  Search,
+  SlidersHorizontal,
+  Grid3x3,
+  List,
+  Sparkles,
+  Download,
+  BookmarkPlus,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CandidateCard } from '@/components/candidates/CandidateCard';
+import { CandidateCardSkeleton } from '@/components/candidates/CandidateCardSkeleton';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { useSearchStore } from '@/lib/stores/useSearchStore';
+import { websetsApi } from '@/lib/api/websets';
+import { Candidate } from '@/lib/types/candidate';
+
+function SearchResultsContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const query = searchParams.get('q') || '';
+
+  const {
+    candidates,
+    setCandidates,
+    isSearching,
+    setIsSearching,
+    searchProgress,
+    setSearchProgress,
+    viewMode,
+    setViewMode,
+    setQuery,
+  } = useSearchStore();
+
+  const [searchQuery, setSearchQuery] = useState(query);
+
+  useEffect(() => {
+    if (query) {
+      setQuery(query);
+      setSearchQuery(query);
+      performSearch(query);
+    }
+  }, [query]);
+
+  const performSearch = async (searchQuery: string) => {
+    setIsSearching(true);
+    setSearchProgress({ completion: 0, found: 0, message: 'Starting search...' });
+
+    try {
+      const results = await websetsApi.searchCandidates(
+        { query: searchQuery },
+        (progress, found) => {
+          // Update progress as search runs
+          setSearchProgress({
+            completion: progress,
+            found: found,
+            message: `Finding candidates... ${Math.round(progress)}% complete`,
+          });
+        }
+      );
+
+      setCandidates(results);
+      setSearchProgress({ completion: 100, found: results.length, message: 'Search complete!' });
+    } catch (error) {
+      console.error('Search error:', error);
+      // Set mock data for demonstration
+      setMockCandidates();
+      setSearchProgress(null);
+    } finally {
+      setIsSearching(false);
+      // Clear progress after a delay
+      setTimeout(() => setSearchProgress(null), 3000);
+    }
+  };
+
+  const setMockCandidates = () => {
+    const mockCandidates: Candidate[] = [
+      {
+        id: '1',
+        name: 'Sarah Johnson',
+        title: 'Senior React Developer',
+        company: 'TechCorp',
+        location: 'San Francisco, CA',
+        email: 'sarah.j@example.com',
+        linkedin: 'https://linkedin.com/in/sarahjohnson',
+        github: 'https://github.com/sarahjohnson',
+        avatar: '',
+        summary: 'Experienced React developer with 6+ years building scalable web applications. Passionate about clean code and user experience.',
+        skills: [
+          { name: 'React', category: 'technical' },
+          { name: 'TypeScript', category: 'technical' },
+          { name: 'Next.js', category: 'technical' },
+          { name: 'Node.js', category: 'technical' },
+          { name: 'AWS', category: 'technical' },
+        ],
+        experience: [],
+        education: [],
+        matchScore: 95,
+        lastUpdated: new Date(),
+        source: 'exa',
+        tags: [],
+      },
+      {
+        id: '2',
+        name: 'Michael Chen',
+        title: 'Full Stack Engineer',
+        company: 'StartupXYZ',
+        location: 'New York, NY',
+        email: 'michael.c@example.com',
+        linkedin: 'https://linkedin.com/in/michaelchen',
+        github: 'https://github.com/michaelchen',
+        avatar: '',
+        summary: 'Full-stack engineer specializing in React, Node.js, and cloud architecture. Built products used by millions.',
+        skills: [
+          { name: 'React', category: 'technical' },
+          { name: 'JavaScript', category: 'technical' },
+          { name: 'Python', category: 'technical' },
+          { name: 'Docker', category: 'technical' },
+          { name: 'MongoDB', category: 'technical' },
+        ],
+        experience: [],
+        education: [],
+        matchScore: 88,
+        lastUpdated: new Date(),
+        source: 'exa',
+        tags: [],
+      },
+      {
+        id: '3',
+        name: 'Emily Rodriguez',
+        title: 'Frontend Developer',
+        company: 'DesignHub',
+        location: 'Austin, TX',
+        email: 'emily.r@example.com',
+        linkedin: 'https://linkedin.com/in/emilyrodriguez',
+        avatar: '',
+        summary: 'Creative frontend developer with a keen eye for design. Specializing in React, animations, and accessible web experiences.',
+        skills: [
+          { name: 'React', category: 'technical' },
+          { name: 'CSS', category: 'technical' },
+          { name: 'Framer Motion', category: 'technical' },
+          { name: 'Figma', category: 'technical' },
+        ],
+        experience: [],
+        education: [],
+        matchScore: 82,
+        lastUpdated: new Date(),
+        source: 'exa',
+        tags: [],
+      },
+      {
+        id: '4',
+        name: 'David Kim',
+        title: 'React Native Developer',
+        company: 'MobileFirst',
+        location: 'Seattle, WA',
+        email: 'david.k@example.com',
+        github: 'https://github.com/davidkim',
+        avatar: '',
+        summary: 'Mobile-focused developer with expertise in React Native. Built apps with millions of downloads across iOS and Android.',
+        skills: [
+          { name: 'React Native', category: 'technical' },
+          { name: 'React', category: 'technical' },
+          { name: 'iOS', category: 'technical' },
+          { name: 'Android', category: 'technical' },
+        ],
+        experience: [],
+        education: [],
+        matchScore: 79,
+        lastUpdated: new Date(),
+        source: 'exa',
+        tags: [],
+      },
+    ];
+    setCandidates(mockCandidates);
+  };
+
+  const handleSearch = () => {
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  const handleCandidateClick = (candidate: Candidate) => {
+    router.push(`/candidates/${candidate.id}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      {/* Header */}
+      <div className="border-b border-border/40 bg-background/60 backdrop-blur-sm sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center gap-4">
+            {/* Logo */}
+            <div
+              onClick={() => router.push('/')}
+              className="flex items-center space-x-2 cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <Search className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold text-foreground">Talist</span>
+            </div>
+
+            {/* Search Bar */}
+            <div className="flex-1 max-w-2xl">
+              <div className="relative glass-morphism rounded-xl p-1">
+                <div className="flex items-center gap-2">
+                  <Search className="w-4 h-4 text-muted-foreground ml-3" />
+                  <Input
+                    type="text"
+                    placeholder="Search for candidates..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                  />
+                  <Button
+                    onClick={handleSearch}
+                    size="sm"
+                    className="bg-primary text-white hover:bg-primary/90"
+                  >
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Search
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+              <Button variant="outline" size="sm">
+                <BookmarkPlus className="w-4 h-4 mr-2" />
+                Save Search
+              </Button>
+              <ThemeToggle />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex gap-6">
+          {/* Filters Sidebar */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="w-64 flex-shrink-0"
+          >
+            <Card className="p-4 glass-morphism sticky top-24">
+              <div className="flex items-center gap-2 mb-4">
+                <SlidersHorizontal className="w-4 h-4" />
+                <h3 className="font-semibold">Filters</h3>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Location</label>
+                  <Input placeholder="e.g., San Francisco" />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Experience</label>
+                  <Input placeholder="Min years" type="number" />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Skills</label>
+                  <Input placeholder="e.g., React, Python" />
+                </div>
+
+                <Button className="w-full bg-primary text-white hover:bg-primary/90">Apply Filters</Button>
+              </div>
+            </Card>
+          </motion.div>
+
+          {/* Results */}
+          <div className="flex-1">
+            {/* Results Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-bold">
+                  {candidates.length > 0 ? (
+                    <>
+                      Found <span className="text-primary">{candidates.length}</span>{' '}
+                      candidates
+                    </>
+                  ) : (
+                    'Searching...'
+                  )}
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  for &quot;{query}&quot;
+                </p>
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                  className={viewMode === 'grid' ? 'bg-primary text-white hover:bg-primary/90' : ''}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'list' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('list')}
+                  className={viewMode === 'list' ? 'bg-primary text-white hover:bg-primary/90' : ''}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Loading State with Progress */}
+            {isSearching && (
+              <div className="space-y-6">
+                {/* Progress Indicator */}
+                {searchProgress && (
+                  <Card className="p-6 glass-morphism">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Sparkles className="w-6 h-6 text-primary animate-pulse" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg">{searchProgress.message}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Found {searchProgress.found} candidates so far...
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-3xl font-bold text-primary">
+                          {Math.round(searchProgress.completion)}%
+                        </p>
+                      </div>
+                    </div>
+                    {/* Progress Bar */}
+                    <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary transition-all duration-500 ease-out"
+                        style={{ width: `${searchProgress.completion}%` }}
+                      />
+                    </div>
+                  </Card>
+                )}
+
+                {/* Skeleton Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <CandidateCardSkeleton key={i} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Results Grid */}
+            {!isSearching && candidates.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className={
+                  viewMode === 'grid'
+                    ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
+                    : 'space-y-4'
+                }
+              >
+                {candidates.map((candidate, index) => (
+                  <motion.div
+                    key={candidate.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                  >
+                    <CandidateCard
+                      candidate={candidate}
+                      onClick={() => handleCandidateClick(candidate)}
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+
+            {/* Empty State */}
+            {!isSearching && candidates.length === 0 && (
+              <Card className="p-12 text-center glass-morphism">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-8 h-8 text-primary" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">No candidates found</h3>
+                <p className="text-muted-foreground mb-6">
+                  Try adjusting your search or filters
+                </p>
+                <Button onClick={() => router.push('/')} className="bg-primary text-white hover:bg-primary/90">
+                  Back to Home
+                </Button>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SearchResultsContent />
+    </Suspense>
+  );
+}

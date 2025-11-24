@@ -1,26 +1,523 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+/* Clash Display Font */
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Semibold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Extralight.otf') format('opentype');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-secondary-background: var(--secondary-background);
+  --color-main: var(--main);
+  --color-main-foreground: var(--main-foreground);
+  --color-overlay: var(--overlay);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-clash: 'Clash Display', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-base: 5px;
+  --spacing-boxShadowX: 4px;
+  --spacing-boxShadowY: 4px;
+  --spacing-reverseBoxShadowX: -4px;
+  --spacing-reverseBoxShadowY: -4px;
+  --shadow-shadow: var(--shadow);
+  --font-weight-base: 500;
+  --font-weight-heading: 700;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.5rem;
+  /* Professional Color Palette - Inspired by Notion, Linear, Stripe */
+  --background: #ffffff;
+  --secondary-background: #f8fafc;
+  --foreground: #0f172a;
+  --main: #2563eb;
+  --main-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb; /* Professional Blue */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+  --accent: #8b5cf6; /* Subtle Purple accent */
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --border: #e2e8f0;
+  --input: #f1f5f9;
+  --ring: #2563eb;
+  --overlay: rgba(0, 0, 0, 0.5);
+  --shadow: none;
+  --chart-1: #2563eb;
+  --chart-2: #8b5cf6;
+  --chart-3: #06b6d4;
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+  --chart-active-dot: #000;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #2563eb;
+}
+
+.dark {
+  --background: oklch(0.12 0.01 264);
+  --secondary-background: oklch(0.16 0.01 264);
+  --foreground: oklch(0.97 0.01 264);
+  --main: oklch(0.65 0.22 264);
+  --main-foreground: oklch(0.99 0 0);
+  --card: oklch(0.16 0.01 264);
+  --card-foreground: oklch(0.97 0.01 264);
+  --popover: oklch(0.16 0.01 264);
+  --popover-foreground: oklch(0.97 0.01 264);
+  --primary: oklch(0.65 0.22 264); /* Brighter blue in dark mode */
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.20 0.02 264);
+  --secondary-foreground: oklch(0.97 0.01 264);
+  --muted: oklch(0.20 0.02 264);
+  --muted-foreground: oklch(0.60 0.02 264);
+  --accent: oklch(0.70 0.20 295); /* Purple accent */
+  --accent-foreground: oklch(0.99 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.25 0.02 264);
+  --input: oklch(0.22 0.02 264);
+  --ring: oklch(0.65 0.22 264);
+  --overlay: rgba(0, 0, 0, 0.8);
+  --shadow: none;
+  --chart-1: oklch(0.65 0.22 264); /* Blue */
+  --chart-2: oklch(0.70 0.20 295); /* Purple */
+  --chart-3: oklch(0.75 0.18 320); /* Pink */
+  --chart-4: oklch(0.70 0.15 200); /* Cyan */
+  --chart-5: oklch(0.75 0.12 150); /* Teal */
+  --chart-active-dot: #fff;
+  --sidebar: oklch(0.14 0.01 264);
+  --sidebar-foreground: oklch(0.97 0.01 264);
+  --sidebar-primary: oklch(0.65 0.22 264);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.20 0.02 264);
+  --sidebar-accent-foreground: oklch(0.97 0.01 264);
+  --sidebar-border: oklch(0.25 0.02 264);
+  --sidebar-ring: oklch(0.65 0.22 264);
+}
+
+/* Talist Brand Theme - Purple/Violet (Light) */
+html.talist,
+.talist {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --secondary-background: #FAF5FF;
+  --foreground: #0f0f0f;
+  --main: #8B5CF6;
+  --main-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0f0f0f;
+  --popover: #ffffff;
+  --popover-foreground: #0f0f0f;
+  --primary: #8B5CF6; /* Talist Purple/Violet */
+  --primary-foreground: #ffffff;
+  --secondary: #F5F3FF; /* Light purple tint */
+  --secondary-foreground: #0f0f0f;
+  --muted: #F5F3FF;
+  --muted-foreground: #6b7280;
+  --accent: #DDD6FE; /* Light lavender */
+  --accent-foreground: #0f0f0f;
+  --destructive: #ef4444;
+  --border: #E9D5FF; /* Light purple border */
+  --input: #F5F3FF;
+  --ring: #8B5CF6;
+  --overlay: rgba(0, 0, 0, 0.5);
+  --shadow: none;
+  --chart-1: #8B5CF6; /* Purple */
+  --chart-2: #A78BFA; /* Lighter purple */
+  --chart-3: #C4B5FD; /* Lavender */
+  --chart-4: #7C3AED; /* Deeper purple */
+  --chart-5: #6D28D9; /* Dark purple */
+  --chart-active-dot: #000;
+  --sidebar: #FAF5FF;
+  --sidebar-foreground: #0f0f0f;
+  --sidebar-primary: #8B5CF6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #EDE9FE;
+  --sidebar-accent-foreground: #0f0f0f;
+  --sidebar-border: #E9D5FF;
+  --sidebar-ring: #8B5CF6;
+}
+
+/* Talist Dark variant */
+html.talist-dark,
+.talist-dark {
+  --radius: 0.5rem;
+  --background: #0c0a12;
+  --secondary-background: #1a1523;
+  --foreground: #faf5ff;
+  --main: #A78BFA;
+  --main-foreground: #0c0a12;
+  --card: #1a1523;
+  --card-foreground: #faf5ff;
+  --popover: #1a1523;
+  --popover-foreground: #faf5ff;
+  --primary: #A78BFA; /* Brighter purple for dark mode */
+  --primary-foreground: #0c0a12;
+  --secondary: #2e1065;
+  --secondary-foreground: #faf5ff;
+  --muted: #1e1b2e;
+  --muted-foreground: #a1a1aa;
+  --accent: #3b2d5e; /* Dark lavender */
+  --accent-foreground: #faf5ff;
+  --destructive: #ef4444;
+  --border: #3b2d5e;
+  --input: #1e1b2e;
+  --ring: #A78BFA;
+  --overlay: rgba(0, 0, 0, 0.8);
+  --shadow: none;
+  --chart-1: #A78BFA; /* Purple */
+  --chart-2: #C4B5FD; /* Lighter purple */
+  --chart-3: #DDD6FE; /* Lavender */
+  --chart-4: #8B5CF6; /* Deeper purple */
+  --chart-5: #7C3AED; /* Dark purple */
+  --chart-active-dot: #fff;
+  --sidebar: #0f0d17;
+  --sidebar-foreground: #faf5ff;
+  --sidebar-primary: #A78BFA;
+  --sidebar-primary-foreground: #0c0a12;
+  --sidebar-accent: #2e1065;
+  --sidebar-accent-foreground: #faf5ff;
+  --sidebar-border: #3b2d5e;
+  --sidebar-ring: #A78BFA;
+}
+
+/* Neobrutalism Light Theme - Purple variant */
+html.neo,
+.neo {
+  --radius: 5px;
+  --background: oklch(94.11% 0.036556 308.0303);
+  --secondary-background: oklch(100% 0 0);
+  --foreground: oklch(0% 0 0);
+  --main: oklch(71.9% 0.198 310.03);
+  --main-foreground: oklch(0% 0 0);
+  --card: oklch(100% 0 0);
+  --card-foreground: oklch(0% 0 0);
+  --popover: oklch(100% 0 0);
+  --popover-foreground: oklch(0% 0 0);
+  --primary: oklch(71.9% 0.198 310.03); /* Purple main */
+  --primary-foreground: oklch(0% 0 0);
+  --secondary: oklch(94.11% 0.036556 308.0303);
+  --secondary-foreground: oklch(0% 0 0);
+  --muted: oklch(90% 0.02 308);
+  --muted-foreground: oklch(40% 0 0);
+  --accent: oklch(80% 0.15 310);
+  --accent-foreground: oklch(0% 0 0);
+  --destructive: #FF4444;
+  --border: oklch(0% 0 0); /* Black borders for neo */
+  --input: oklch(100% 0 0);
+  --ring: oklch(0% 0 0);
+  --overlay: oklch(0% 0 0 / 0.8);
+  --shadow: 4px 4px 0px 0px var(--border);
+  --chart-1: #CA7AFF;
+  --chart-2: #FACC00;
+  --chart-3: #00D696;
+  --chart-4: #FF7A05;
+  --chart-5: #0099FF;
+  --chart-active-dot: #000;
+  --sidebar: oklch(94.11% 0.036556 308.0303);
+  --sidebar-foreground: oklch(0% 0 0);
+  --sidebar-primary: oklch(71.9% 0.198 310.03);
+  --sidebar-primary-foreground: oklch(0% 0 0);
+  --sidebar-accent: oklch(90% 0.04 308);
+  --sidebar-accent-foreground: oklch(0% 0 0);
+  --sidebar-border: oklch(0% 0 0);
+  --sidebar-ring: oklch(0% 0 0);
+}
+
+/* Neobrutalism Dark Theme - Purple variant */
+html.neo-dark,
+.neo-dark {
+  --radius: 5px;
+  --background: oklch(29.68% 0.0791 315.62);
+  --secondary-background: oklch(23.93% 0 0);
+  --foreground: oklch(92.49% 0 0);
+  --main: oklch(67.34% 0.2314 309.13);
+  --main-foreground: oklch(0% 0 0);
+  --card: oklch(23.93% 0 0);
+  --card-foreground: oklch(92.49% 0 0);
+  --popover: oklch(23.93% 0 0);
+  --popover-foreground: oklch(92.49% 0 0);
+  --primary: oklch(67.34% 0.2314 309.13); /* Purple main */
+  --primary-foreground: oklch(0% 0 0);
+  --secondary: oklch(29.68% 0.0791 315.62);
+  --secondary-foreground: oklch(92.49% 0 0);
+  --muted: oklch(35% 0.05 315);
+  --muted-foreground: oklch(70% 0 0);
+  --accent: oklch(50% 0.15 310);
+  --accent-foreground: oklch(0% 0 0);
+  --destructive: #FF4444;
+  --border: oklch(0% 0 0); /* Black borders for dark neo */
+  --input: oklch(30% 0.05 315);
+  --ring: oklch(100% 0 0);
+  --overlay: oklch(0% 0 0 / 0.8);
+  --shadow: 4px 4px 0px 0px var(--border);
+  --chart-1: #D494FF;
+  --chart-2: #E0B700;
+  --chart-3: #00BD84;
+  --chart-4: #EB6D00;
+  --chart-5: #008AE5;
+  --chart-active-dot: #fff;
+  --sidebar: oklch(23.93% 0 0);
+  --sidebar-foreground: oklch(92.49% 0 0);
+  --sidebar-primary: oklch(67.34% 0.2314 309.13);
+  --sidebar-primary-foreground: oklch(0% 0 0);
+  --sidebar-accent: oklch(35% 0.05 315);
+  --sidebar-accent-foreground: oklch(92.49% 0 0);
+  --sidebar-border: oklch(0% 0 0);
+  --sidebar-ring: oklch(100% 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .glass-morphism {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .dark .glass-morphism {
+    background: rgba(22, 22, 30, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .font-clash {
+    font-family: 'Clash Display', sans-serif;
+  }
+
+  .font-base {
+    font-weight: 500;
+  }
+
+  .font-heading {
+    font-weight: 700;
+  }
+}
+
+/* Neobrutalism Global Styles */
+html.neo,
+html.neo-dark {
+  font-family: 'Clash Display', sans-serif;
+
+  /* Override card styles for neo */
+  & [data-slot="card"],
+  & .card {
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+    box-shadow: var(--shadow) !important;
+    border-radius: var(--radius) !important;
+    transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+  }
+
+  & [data-slot="card"]:hover,
+  & .card:hover {
+    transform: translate(-4px, -4px) !important;
+    box-shadow: 8px 8px 0px 0px var(--border) !important;
+  }
+
+  /* Override button styles for neo */
+  & button,
+  & [role="button"] {
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+    box-shadow: var(--shadow);
+    border-radius: var(--radius) !important;
+    transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+    font-weight: 700 !important;
+    font-family: 'Clash Display', sans-serif !important;
+  }
+
+  & button:hover,
+  & [role="button"]:hover {
+    transform: translate(-4px, -4px) !important;
+    box-shadow: 8px 8px 0px 0px var(--border) !important;
+  }
+
+  & button:active,
+  & [role="button"]:active {
+    transform: translate(0, 0) !important;
+    box-shadow: none !important;
+  }
+
+  /* Override input styles for neo */
+  & input,
+  & textarea,
+  & select {
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+    box-shadow: var(--shadow) !important;
+    border-radius: var(--radius) !important;
+  }
+
+  & input:focus,
+  & textarea:focus,
+  & select:focus {
+    box-shadow: 8px 8px 0px 0px var(--border) !important;
+  }
+
+  /* Badge styles for neo */
+  & [data-slot="badge"],
+  & .badge {
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+    border-radius: var(--radius) !important;
+    font-weight: 700 !important;
+    font-family: 'Clash Display', sans-serif !important;
+  }
+
+  /* Avatar styles for neo */
+  & [data-slot="avatar"],
+  & .avatar {
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+  }
+
+  /* Glass morphism override for neo - use solid colors */
+  & .glass-morphism {
+    background: var(--card) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-width: 2px !important;
+    border-color: var(--border) !important;
+    box-shadow: var(--shadow) !important;
+  }
+
+  /* Headings use Clash Display */
+  & h1, & h2, & h3, & h4, & h5, & h6 {
+    font-family: 'Clash Display', sans-serif !important;
+    font-weight: 700 !important;
+  }
+}
+
+/* Neo-specific utility classes */
+.neo-card {
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.neo-card:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 8px 8px 0px 0px var(--border);
+}
+
+.neo-button {
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-family: 'Clash Display', sans-serif;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.neo-button:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 8px 8px 0px 0px var(--border);
+}
+
+.neo-button:active {
+  transform: translate(0, 0);
+  box-shadow: none;
 }
