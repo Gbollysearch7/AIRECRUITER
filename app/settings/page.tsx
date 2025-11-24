@@ -138,58 +138,60 @@ export default function SettingsPage() {
 
   return (
     <AppLayout>
-      <div className="max-w-5xl mx-auto p-8">
+      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Settings</h1>
-          <p className="text-muted-foreground">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold mb-2">Settings</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             Manage your account settings and preferences
           </p>
         </div>
 
-        <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7">
-            <TabsTrigger value="profile">
-              <User className="w-4 h-4 mr-2" />
-              Profile
-            </TabsTrigger>
-            <TabsTrigger value="appearance">
-              <Palette className="w-4 h-4 mr-2" />
-              Appearance
-            </TabsTrigger>
-            <TabsTrigger value="notifications">
-              <Bell className="w-4 h-4 mr-2" />
-              Notifications
-            </TabsTrigger>
-            <TabsTrigger value="security">
-              <Shield className="w-4 h-4 mr-2" />
-              Security
-            </TabsTrigger>
-            <TabsTrigger value="integrations">
-              <Plug className="w-4 h-4 mr-2" />
-              Integrations
-            </TabsTrigger>
-            <TabsTrigger value="billing">
-              <CreditCard className="w-4 h-4 mr-2" />
-              Billing
-            </TabsTrigger>
-            <TabsTrigger value="team">
-              <Users className="w-4 h-4 mr-2" />
-              Team
-            </TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:grid-cols-7 gap-1">
+              <TabsTrigger value="profile" className="flex-shrink-0 px-3 sm:px-4">
+                <User className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Profile</span>
+              </TabsTrigger>
+              <TabsTrigger value="appearance" className="flex-shrink-0 px-3 sm:px-4">
+                <Palette className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Appearance</span>
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className="flex-shrink-0 px-3 sm:px-4">
+                <Bell className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Notifications</span>
+              </TabsTrigger>
+              <TabsTrigger value="security" className="flex-shrink-0 px-3 sm:px-4">
+                <Shield className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Security</span>
+              </TabsTrigger>
+              <TabsTrigger value="integrations" className="flex-shrink-0 px-3 sm:px-4">
+                <Plug className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Integrations</span>
+              </TabsTrigger>
+              <TabsTrigger value="billing" className="flex-shrink-0 px-3 sm:px-4">
+                <CreditCard className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Billing</span>
+              </TabsTrigger>
+              <TabsTrigger value="team" className="flex-shrink-0 px-3 sm:px-4">
+                <Users className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Team</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-6">
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-4">Profile Information</h3>
+          <TabsContent value="profile" className="space-y-4 sm:space-y-6">
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-semibold mb-4">Profile Information</h3>
 
-              <div className="flex items-center gap-6 mb-6">
-                <Avatar className="w-20 h-20">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 mb-6">
+                <Avatar className="w-16 h-16 sm:w-20 sm:h-20">
                   <AvatarImage src="/avatar-placeholder.jpg" />
                   <AvatarFallback>JD</AvatarFallback>
                 </Avatar>
-                <div className="space-y-2">
+                <div className="space-y-2 text-center sm:text-left">
                   <Button size="sm">Upload Photo</Button>
                   <p className="text-xs text-muted-foreground">
                     JPG, PNG or GIF. Max size 2MB

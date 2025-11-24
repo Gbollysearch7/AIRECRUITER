@@ -157,65 +157,65 @@ function SearchResultsContent() {
         onExport={() => handleBulkAction('Export')}
         onDelete={() => handleBulkAction('Delete')}
       />
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         {/* Search Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-4">Search Candidates</h1>
+        <div className="mb-4 sm:mb-6 lg:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4">Search Candidates</h1>
 
           {/* Search Bar */}
-          <div className="max-w-4xl mb-4">
+          <div className="max-w-4xl mb-3 sm:mb-4">
             <div className="relative glass-morphism rounded-xl p-1">
               <div className="flex items-center gap-2">
                 <Search className="w-4 h-4 text-muted-foreground ml-3" />
                 <Input
                   type="text"
-                  placeholder="Search for candidates..."
+                  placeholder="Search candidates..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                  className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base"
                 />
                 <Button
                   onClick={handleSearch}
                   size="sm"
                   className="bg-primary text-white hover:bg-primary/90"
                 >
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  Search
+                  <Sparkles className="w-3 h-3 sm:mr-1" />
+                  <span className="hidden sm:inline">Search</span>
                 </Button>
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2">
             <Button
               variant={selectionMode ? "default" : "outline"}
               size="sm"
               onClick={toggleSelectionMode}
-              className={selectionMode ? "bg-primary text-white" : ""}
+              className={`flex-shrink-0 text-xs sm:text-sm ${selectionMode ? "bg-primary text-white" : ""}`}
             >
-              <CheckSquare className="w-4 h-4 mr-2" />
-              {selectionMode ? 'Cancel Selection' : 'Select'}
+              <CheckSquare className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">{selectionMode ? 'Cancel Selection' : 'Select'}</span>
             </Button>
-            <Button variant="outline" size="sm">
-              <Download className="w-4 h-4 mr-2" />
-              Export
+            <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
+              <Download className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Export</span>
             </Button>
-            <Button variant="outline" size="sm">
-              <BookmarkPlus className="w-4 h-4 mr-2" />
-              Save Search
+            <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
+              <BookmarkPlus className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Save Search</span>
             </Button>
           </div>
         </div>
 
         {/* Main Content */}
-        <div className="flex gap-6">
-          {/* Filters Sidebar */}
+        <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
+          {/* Filters Sidebar - Hidden on mobile */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="w-80 flex-shrink-0"
+            className="hidden lg:block w-80 flex-shrink-0"
           >
             <div className="glass-morphism sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
               <AdvancedFilters
