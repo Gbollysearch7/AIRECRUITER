@@ -1,6 +1,7 @@
 'use client';
 
-import { Sidebar } from './Sidebar';
+import { useState } from 'react';
+import { Sidebar, MobileHeader } from './Sidebar';
 import { motion } from 'framer-motion';
 
 interface AppLayoutProps {
@@ -8,12 +9,23 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar />
+    <div className="flex min-h-screen overflow-hidden bg-background">
+      {/* Mobile Header */}
+      <MobileHeader onMenuClick={() => setMobileMenuOpen(true)} />
+
+      {/* Sidebar */}
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onMobileClose={() => setMobileMenuOpen(false)}
+      />
+
+      {/* Main Content */}
       <motion.main
         initial={false}
-        className="flex-1 overflow-y-auto ml-[240px]"
+        className="flex-1 overflow-y-auto lg:ml-[240px] pt-16 lg:pt-0"
       >
         {children}
       </motion.main>
