@@ -183,12 +183,12 @@ export default function PrivacyPage() {
       <footer className="border-t border-border py-8 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center space-x-2">
+            <Link href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
               <div className="w-6 h-6 rounded-lg bg-primary flex items-center justify-center">
                 <Target className="w-4 h-4 text-white" />
               </div>
               <span className="font-bold">Talist.ai</span>
-            </div>
+            </Link>
             <p className="text-sm text-muted-foreground">
               © 2024 Talist.ai. All rights reserved.
             </p>
