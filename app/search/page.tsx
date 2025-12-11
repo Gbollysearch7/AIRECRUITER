@@ -5,29 +5,36 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Search,
-  SlidersHorizontal,
   Grid3x3,
   List,
   Sparkles,
   Download,
   BookmarkPlus,
   CheckSquare,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { CandidateCard } from '@/components/candidates/CandidateCard';
 import { CandidateCardSkeleton } from '@/components/candidates/CandidateCardSkeleton';
 import { BulkActionBar } from '@/components/search/BulkActionBar';
-import { AdvancedFilters, SearchFilters } from '@/components/search/AdvancedFilters';
+import { AdvancedFilters, SearchFilters as AdvancedSearchFilters } from '@/components/search/AdvancedFilters';
+import { AddToListModal } from '@/components/candidates/AddToListModal';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useSearchStore } from '@/lib/stores/useSearchStore';
 import { exaApi } from '@/lib/api/exa';
-import { Candidate } from '@/lib/types/candidate';
+import { Candidate, SearchFilters } from '@/lib/types/candidate';
 import { mockCandidates } from '@/lib/data/mockData';
-import { PipelineStage } from '@/lib/types/outreach';
 import { useToast } from '@/hooks/use-toast';
+import { Label } from '@/components/ui/label';
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
@@ -45,12 +52,16 @@ function SearchResultsContent() {
     viewMode,
     setViewMode,
     setQuery,
+    setSelectedCandidate,
   } = useSearchStore();
 
   const [searchQuery, setSearchQuery] = useState(query);
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
-  const [filters, setFilters] = useState<SearchFilters>({});
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedSearchFilters>({});
+  const [resultsLimit, setResultsLimit] = useState<string>('25');
+  const [customLimit, setCustomLimit] = useState<string>('');
+  const [addToListCandidate, setAddToListCandidate] = useState<Candidate | null>(null);
 
   useEffect(() => {
     if (query) {
@@ -60,20 +71,29 @@ function SearchResultsContent() {
     }
   }, [query]);
 
-  const performSearch = async (searchQuery: string) => {
+  const getResultsCount = (): number => {
+    if (resultsLimit === 'custom' && customLimit) {
+      const parsed = parseInt(customLimit, 10);
+      return isNaN(parsed) ? 25 : Math.min(Math.max(parsed, 1), 100);
+    }
+    return parseInt(resultsLimit, 10);
+  };
+
+  const performSearch = async (searchTerm: string) => {
     setIsSearching(true);
     setSearchProgress({ completion: 0, found: 0, message: 'Starting search with Exa AI...' });
 
     try {
-      // Simulate progress updates
-      setSearchProgress({ completion: 25, found: 0, message: 'Querying Exa API...' });
+      setSearchProgress({ completion: 25, found: 0, message: 'Querying Exa Websets API...' });
 
       const searchFilters: SearchFilters = {
-        query: searchQuery,
-        ...filters
+        query: searchTerm,
+        location: advancedFilters.location,
+        skills: advancedFilters.skills,
+        companies: advancedFilters.currentCompany ? [advancedFilters.currentCompany] : undefined,
       };
 
-      const results = await exaApi.searchCandidates(searchFilters);
+      const results = await exaApi.searchCandidates(searchFilters, getResultsCount());
 
       setSearchProgress({ completion: 75, found: results.length, message: 'Processing results...' });
 
@@ -96,13 +116,11 @@ function SearchResultsContent() {
       setSearchProgress(null);
     } finally {
       setIsSearching(false);
-      // Clear progress after a delay
       setTimeout(() => setSearchProgress(null), 3000);
     }
   };
 
   const setMockCandidates = () => {
-    // Use enriched mock data with pipeline stages and outreach info
     setCandidates(mockCandidates);
   };
 
@@ -114,6 +132,8 @@ function SearchResultsContent() {
 
   const handleCandidateClick = (candidate: Candidate) => {
     if (!selectionMode) {
+      // Store the candidate in the search store before navigating
+      setSelectedCandidate(candidate);
       router.push(`/candidates/${candidate.id}`);
     }
   };
@@ -135,7 +155,7 @@ function SearchResultsContent() {
     }
   };
 
-  const handleBulkAction = (action: string, data?: any) => {
+  const handleBulkAction = (action: string) => {
     toast({
       title: 'Action completed',
       description: `${action} applied to ${selectedCandidates.size} candidate(s)`,
@@ -153,7 +173,7 @@ function SearchResultsContent() {
         onAddToList={() => handleBulkAction('Add to list')}
         onAddToSequence={() => handleBulkAction('Add to sequence')}
         onSendEmail={() => handleBulkAction('Send email')}
-        onChangeStage={(stage) => handleBulkAction('Change stage', stage)}
+        onChangeStage={() => handleBulkAction('Change stage')}
         onExport={() => handleBulkAction('Export')}
         onDelete={() => handleBulkAction('Delete')}
       />
@@ -187,25 +207,57 @@ function SearchResultsContent() {
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            <Button
-              variant={selectionMode ? "default" : "outline"}
-              size="sm"
-              onClick={toggleSelectionMode}
-              className={`flex-shrink-0 text-xs sm:text-sm ${selectionMode ? "bg-primary text-white" : ""}`}
-            >
-              <CheckSquare className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">{selectionMode ? 'Cancel Selection' : 'Select'}</span>
-            </Button>
-            <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
-              <Download className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-            <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
-              <BookmarkPlus className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">Save Search</span>
-            </Button>
+          {/* Results Limit & Actions Row */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+            {/* Results Limit Filter */}
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-muted-foreground" />
+              <Label className="text-sm text-muted-foreground">Results:</Label>
+              <Select value={resultsLimit} onValueChange={setResultsLimit}>
+                <SelectTrigger className="w-[100px] h-8">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="custom">Custom</SelectItem>
+                </SelectContent>
+              </Select>
+              {resultsLimit === 'custom' && (
+                <Input
+                  type="number"
+                  placeholder="1-100"
+                  value={customLimit}
+                  onChange={(e) => setCustomLimit(e.target.value)}
+                  className="w-20 h-8"
+                  min={1}
+                  max={100}
+                />
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2">
+              <Button
+                variant={selectionMode ? "default" : "outline"}
+                size="sm"
+                onClick={toggleSelectionMode}
+                className={`flex-shrink-0 text-xs sm:text-sm ${selectionMode ? "bg-primary text-white" : ""}`}
+              >
+                <CheckSquare className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">{selectionMode ? 'Cancel Selection' : 'Select'}</span>
+              </Button>
+              <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
+                <Download className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Export</span>
+              </Button>
+              <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
+                <BookmarkPlus className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Save Search</span>
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -219,8 +271,8 @@ function SearchResultsContent() {
           >
             <div className="glass-morphism sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
               <AdvancedFilters
-                filters={filters}
-                onFiltersChange={setFilters}
+                filters={advancedFilters}
+                onFiltersChange={setAdvancedFilters}
                 onApply={() => {
                   toast({
                     title: 'Filters applied',
@@ -229,7 +281,7 @@ function SearchResultsContent() {
                   performSearch(searchQuery);
                 }}
                 onReset={() => {
-                  setFilters({});
+                  setAdvancedFilters({});
                   toast({
                     title: 'Filters reset',
                     description: 'All filters have been cleared',
@@ -337,7 +389,7 @@ function SearchResultsContent() {
                     key={candidate.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
+                    transition={{ delay: index * 0.05 }}
                   >
                     <CandidateCard
                       candidate={candidate}
@@ -345,6 +397,7 @@ function SearchResultsContent() {
                       selectable={selectionMode}
                       selected={selectedCandidates.has(candidate.id)}
                       onSelect={() => toggleSelection(candidate.id)}
+                      onAddToList={() => setAddToListCandidate(candidate)}
                     />
                   </motion.div>
                 ))}
@@ -369,6 +422,15 @@ function SearchResultsContent() {
           </div>
         </div>
       </div>
+
+      {/* Add to List Modal */}
+      {addToListCandidate && (
+        <AddToListModal
+          isOpen={!!addToListCandidate}
+          onClose={() => setAddToListCandidate(null)}
+          candidate={addToListCandidate}
+        />
+      )}
     </AppLayout>
   );
 }

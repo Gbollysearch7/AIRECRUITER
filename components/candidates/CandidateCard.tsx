@@ -12,6 +12,7 @@ import {
   Phone,
   Check,
   Brain,
+  FolderPlus,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -28,9 +29,10 @@ interface CandidateCardProps {
   selectable?: boolean;
   selected?: boolean;
   onSelect?: (selected: boolean) => void;
+  onAddToList?: () => void;
 }
 
-export function CandidateCard({ candidate, onClick, selectable = false, selected = false, onSelect }: CandidateCardProps) {
+export function CandidateCard({ candidate, onClick, selectable = false, selected = false, onSelect, onAddToList }: CandidateCardProps) {
   const getMatchScoreColor = (score: number) => {
     if (score >= 90) return 'text-green-600 bg-green-50 dark:bg-green-950';
     if (score >= 75) return 'text-blue-600 bg-blue-50 dark:bg-blue-950';
@@ -158,58 +160,76 @@ export function CandidateCard({ candidate, onClick, selectable = false, selected
           )}
         </div>
 
-        {/* Social Links */}
-        <div className="flex items-center gap-3 pt-4 border-t border-border/50">
-          {candidate.linkedin && (
-            <a
-              href={candidate.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-primary transition-colors"
+        {/* Social Links & Actions */}
+        <div className="flex items-center justify-between pt-4 border-t border-border/50">
+          <div className="flex items-center gap-3">
+            {candidate.linkedin && (
+              <a
+                href={candidate.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-primary transition-colors"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+            )}
+            {candidate.github && (
+              <a
+                href={candidate.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-primary transition-colors"
+              >
+                <Github className="w-4 h-4" />
+              </a>
+            )}
+            {candidate.website && (
+              <a
+                href={candidate.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-primary transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
+            {candidate.email && (
+              <a
+                href={`mailto:${candidate.email}`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-primary transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+            )}
+            {candidate.phone && (
+              <a
+                href={`tel:${candidate.phone}`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-primary transition-colors"
+              >
+                <Phone className="w-4 h-4" />
+              </a>
+            )}
+          </div>
+
+          {/* Add to List Button */}
+          {onAddToList && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAddToList();
+              }}
+              className="text-xs gap-1.5 hover:bg-primary hover:text-primary-foreground"
             >
-              <Linkedin className="w-4 h-4" />
-            </a>
-          )}
-          {candidate.github && (
-            <a
-              href={candidate.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-primary transition-colors"
-            >
-              <Github className="w-4 h-4" />
-            </a>
-          )}
-          {candidate.website && (
-            <a
-              href={candidate.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-primary transition-colors"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </a>
-          )}
-          {candidate.email && (
-            <a
-              href={`mailto:${candidate.email}`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-primary transition-colors"
-            >
-              <Mail className="w-4 h-4" />
-            </a>
-          )}
-          {candidate.phone && (
-            <a
-              href={`tel:${candidate.phone}`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-muted-foreground hover:text-primary transition-colors"
-            >
-              <Phone className="w-4 h-4" />
-            </a>
+              <FolderPlus className="w-3.5 h-3.5" />
+              Add to List
+            </Button>
           )}
         </div>
       </Card>
