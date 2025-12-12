@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   TrendingUp,
   TrendingDown,
@@ -15,6 +15,8 @@ import {
   Download,
   Filter,
   BarChart3,
+  PieChart as PieChartIcon,
+  Activity,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,11 +28,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockCampaigns, mockEmailTemplates, mockEmailSequences } from '@/lib/data/mockData';
+import { mockCampaigns, mockEmailTemplates, mockEmailSequences, mockCandidates } from '@/lib/data/mockData';
+import {
+  EmailActivityChart,
+  PipelineFunnelChart,
+  SourceDistributionChart,
+  DayOfWeekChart,
+  MiniTrendChart,
+  generateTimeSeriesData,
+  generateDayOfWeekData,
+  generateWeeklyTrend,
+} from '@/components/analytics/AnalyticsCharts';
+import { PIPELINE_STAGE_LABELS, PipelineStage } from '@/lib/types/outreach';
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState('30d');
+  const [activeTab, setActiveTab] = useState('overview');
 
   // Calculate aggregate metrics
   const campaigns = mockCampaigns;
@@ -45,6 +65,38 @@ export default function AnalyticsPage() {
   const avgOpenRate = totalEmails > 0 ? (totalOpened / totalEmails * 100).toFixed(1) : '0.0';
   const avgClickRate = totalEmails > 0 ? (totalClicked / totalEmails * 100).toFixed(1) : '0.0';
   const avgResponseRate = totalEmails > 0 ? (totalReplied / totalEmails * 100).toFixed(1) : '0.0';
+
+  // Generate chart data
+  const timeSeriesData = useMemo(() => {
+    const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : timeRange === '90d' ? 90 : 365;
+    return generateTimeSeriesData(days);
+  }, [timeRange]);
+
+  const dayOfWeekData = useMemo(() => generateDayOfWeekData(), []);
+  const weeklyTrend = useMemo(() => generateWeeklyTrend(), []);
+
+  // Pipeline data for funnel chart
+  const pipelineData = useMemo(() => {
+    const stages: { stage: string; count: number; fill: string }[] = [
+      { stage: 'Sourced', count: 150, fill: '#3b82f6' },
+      { stage: 'Contacted', count: 120, fill: '#8b5cf6' },
+      { stage: 'Responded', count: 45, fill: '#22c55e' },
+      { stage: 'Screening', count: 32, fill: '#f97316' },
+      { stage: 'Interview', count: 18, fill: '#ec4899' },
+      { stage: 'Offer', count: 8, fill: '#06b6d4' },
+      { stage: 'Hired', count: 5, fill: '#10b981' },
+    ];
+    return stages;
+  }, []);
+
+  // Source distribution data
+  const sourceData = useMemo(() => [
+    { name: 'LinkedIn', value: 45 },
+    { name: 'GitHub', value: 25 },
+    { name: 'Referrals', value: 15 },
+    { name: 'Job Boards', value: 10 },
+    { name: 'Direct', value: 5 },
+  ], []);
 
   const getTrend = (current: number, benchmark: number) => {
     const diff = current - benchmark;
@@ -70,18 +122,18 @@ export default function AnalyticsPage() {
 
   return (
     <AppLayout>
-      <div className="p-8 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Analytics Dashboard</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2">Analytics Dashboard</h1>
             <p className="text-muted-foreground">
               Track your outreach performance and optimize your recruiting
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={timeRange} onValueChange={setTimeRange}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger className="w-32 sm:w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -91,41 +143,41 @@ export default function AnalyticsPage() {
                 <SelectItem value="1y">Last year</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline">
+            <Button variant="outline" size="sm" className="hidden sm:flex">
               <Filter className="w-4 h-4 mr-2" />
               Filters
             </Button>
-            <Button variant="outline">
-              <Download className="w-4 h-4 mr-2" />
-              Export
+            <Button variant="outline" size="sm">
+              <Download className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Export</span>
             </Button>
           </div>
         </div>
 
         {/* Key Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-8">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
-                  <Mail className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
+                  <Mail className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 dark:text-blue-400" />
                 </div>
-                <Badge variant="secondary" className="text-xs">
-                  All Time
-                </Badge>
+                <div className="hidden sm:block">
+                  <MiniTrendChart data={weeklyTrend} color="#3b82f6" />
+                </div>
               </div>
               <div>
-                <p className="text-3xl font-bold mb-1">{totalEmails}</p>
-                <p className="text-sm text-muted-foreground">Total Emails Sent</p>
+                <p className="text-2xl sm:text-3xl font-bold mb-1">{totalEmails}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Total Emails Sent</p>
               </div>
             </Card>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center">
-                  <Eye className="w-6 h-6 text-green-600 dark:text-green-400" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center">
+                  <Eye className="w-5 h-5 sm:w-6 sm:h-6 text-green-600 dark:text-green-400" />
                 </div>
                 <div className={`flex items-center gap-1 text-xs ${openRateTrend.color}`}>
                   <openRateTrend.icon className="w-3 h-3" />
@@ -133,9 +185,9 @@ export default function AnalyticsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-3xl font-bold mb-1">{avgOpenRate}%</p>
-                <p className="text-sm text-muted-foreground">Avg Open Rate</p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-2xl sm:text-3xl font-bold mb-1">{avgOpenRate}%</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Avg Open Rate</p>
+                <p className="text-xs text-muted-foreground mt-1 hidden sm:block">
                   Industry avg: {benchmarks.openRate}%
                 </p>
               </div>
@@ -143,10 +195,10 @@ export default function AnalyticsPage() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
-                  <MousePointerClick className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
+                  <MousePointerClick className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600 dark:text-purple-400" />
                 </div>
                 <div className={`flex items-center gap-1 text-xs ${clickRateTrend.color}`}>
                   <clickRateTrend.icon className="w-3 h-3" />
@@ -154,9 +206,9 @@ export default function AnalyticsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-3xl font-bold mb-1">{avgClickRate}%</p>
-                <p className="text-sm text-muted-foreground">Avg Click Rate</p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-2xl sm:text-3xl font-bold mb-1">{avgClickRate}%</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Avg Click Rate</p>
+                <p className="text-xs text-muted-foreground mt-1 hidden sm:block">
                   Industry avg: {benchmarks.clickRate}%
                 </p>
               </div>
@@ -164,10 +216,10 @@ export default function AnalyticsPage() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
-                  <Reply className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
+                  <Reply className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600 dark:text-orange-400" />
                 </div>
                 <div className={`flex items-center gap-1 text-xs ${responseTrend.color}`}>
                   <responseTrend.icon className="w-3 h-3" />
@@ -175,9 +227,9 @@ export default function AnalyticsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-3xl font-bold mb-1">{avgResponseRate}%</p>
-                <p className="text-sm text-muted-foreground">Avg Response Rate</p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-2xl sm:text-3xl font-bold mb-1">{avgResponseRate}%</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Avg Response Rate</p>
+                <p className="text-xs text-muted-foreground mt-1 hidden sm:block">
                   Industry avg: {benchmarks.responseRate}%
                 </p>
               </div>
@@ -185,174 +237,265 @@ export default function AnalyticsPage() {
           </motion.div>
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          {/* Campaign Performance */}
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold">Campaign Performance</h3>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                View Details
-              </Button>
-            </div>
-            <div className="space-y-4">
-              {campaigns.map((campaign) => {
-                const openRate = campaign.analytics.sent > 0
-                  ? (campaign.analytics.opened / campaign.analytics.sent * 100).toFixed(1)
-                  : '0.0';
-                const responseRate = campaign.analytics.sent > 0
-                  ? (campaign.analytics.replied / campaign.analytics.sent * 100).toFixed(1)
-                  : '0.0';
+        {/* Tabs for different views */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
+            <TabsTrigger value="overview" className="flex items-center gap-2">
+              <Activity className="w-4 h-4" />
+              <span className="hidden sm:inline">Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="outreach" className="flex items-center gap-2">
+              <Mail className="w-4 h-4" />
+              <span className="hidden sm:inline">Outreach</span>
+            </TabsTrigger>
+            <TabsTrigger value="pipeline" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              <span className="hidden sm:inline">Pipeline</span>
+            </TabsTrigger>
+          </TabsList>
 
-                return (
-                  <div key={campaign.id} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">{campaign.name}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {campaign.analytics.sent} sent
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Open Rate</span>
-                        <span className="font-medium">{openRate}%</span>
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-2">
-                        <div
-                          className="bg-green-500 h-2 rounded-full"
-                          style={{ width: `${openRate}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Response Rate</span>
-                        <span className="font-medium">{responseRate}%</span>
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-2">
-                        <div
-                          className="bg-orange-500 h-2 rounded-full"
-                          style={{ width: `${responseRate}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-
-          {/* Template Performance */}
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold">Top Performing Templates</h3>
-              <Button variant="outline" size="sm">
-                View All
-              </Button>
-            </div>
-            <div className="space-y-4">
-              {templates.sort((a, b) => b.responseRate - a.responseRate).map((template) => (
-                <div key={template.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                  <div className="flex-1">
-                    <p className="font-medium text-sm mb-1">{template.name}</p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-3 h-3" />
-                        {template.openRate}%
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Reply className="w-3 h-3" />
-                        {template.responseRate}%
-                      </span>
-                      <span>{template.usageCount} uses</span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <Badge variant={template.responseRate >= 25 ? 'default' : 'secondary'}>
-                      {template.responseRate >= 25 ? 'Excellent' : 'Good'}
-                    </Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-
-        {/* Sequence Performance */}
-        <Card className="p-6 mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold">Sequence Performance</h3>
-            <Button variant="outline" size="sm">
-              View All Sequences
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {sequences.map((sequence) => (
-              <div key={sequence.id} className="space-y-4">
-                <div>
-                  <p className="font-medium mb-1">{sequence.name}</p>
-                  <p className="text-sm text-muted-foreground">{sequence.steps.length} steps</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-2xl font-bold">{sequence.enrolledCount}</p>
-                    <p className="text-xs text-muted-foreground">Enrolled</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{sequence.completedCount}</p>
-                    <p className="text-xs text-muted-foreground">Completed</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{sequence.openRate}%</p>
-                    <p className="text-xs text-muted-foreground">Open Rate</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{sequence.responseRate}%</p>
-                    <p className="text-xs text-muted-foreground">Response</p>
-                  </div>
-                </div>
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            {/* Email Activity Chart */}
+            <Card className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold">Email Activity Over Time</h3>
+                <Badge variant="secondary" className="text-xs">
+                  {timeRange === '7d' ? 'Last 7 days' : timeRange === '30d' ? 'Last 30 days' : timeRange === '90d' ? 'Last 90 days' : 'Last year'}
+                </Badge>
               </div>
-            ))}
-          </div>
-        </Card>
+              <EmailActivityChart data={timeSeriesData} />
+            </Card>
 
-        {/* Pipeline Conversion Funnel */}
-        <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-6">Pipeline Conversion Funnel</h3>
-          <div className="space-y-3">
-            {[
-              { stage: 'Sourced', count: 150, rate: 100 },
-              { stage: 'Contacted', count: 120, rate: 80 },
-              { stage: 'Responded', count: 45, rate: 30 },
-              { stage: 'Screening', count: 32, rate: 21 },
-              { stage: 'Interviewing', count: 18, rate: 12 },
-              { stage: 'Offer', count: 8, rate: 5 },
-              { stage: 'Hired', count: 5, rate: 3 },
-            ].map((item, idx) => (
-              <div key={item.stage} className="relative">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">{item.stage}</span>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm text-muted-foreground">{item.count} candidates</span>
-                    <span className="text-sm font-semibold">{item.rate}%</span>
-                  </div>
+            {/* Two Column Charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Source Distribution */}
+              <Card className="p-4 sm:p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-semibold">Candidate Sources</h3>
+                  <PieChartIcon className="w-5 h-5 text-muted-foreground" />
                 </div>
-                <div className="w-full bg-muted rounded-full h-8 overflow-hidden">
-                  <div
-                    className="h-8 rounded-full flex items-center justify-end px-3 text-white text-sm font-medium"
-                    style={{
-                      width: `${item.rate}%`,
-                      background: `hsl(${220 - idx * 20}, 70%, 50%)`,
-                    }}
-                  >
-                    {item.rate}%
-                  </div>
+                <SourceDistributionChart data={sourceData} />
+              </Card>
+
+              {/* Best Days to Send */}
+              <Card className="p-4 sm:p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-semibold">Response by Day of Week</h3>
+                  <Calendar className="w-5 h-5 text-muted-foreground" />
                 </div>
+                <DayOfWeekChart data={dayOfWeekData} />
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Outreach Tab */}
+          <TabsContent value="outreach" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Campaign Performance */}
+              <Card className="p-4 sm:p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-semibold">Campaign Performance</h3>
+                  <Button variant="outline" size="sm">
+                    <BarChart3 className="w-4 h-4 mr-2" />
+                    View Details
+                  </Button>
+                </div>
+                <div className="space-y-4">
+                  {campaigns.map((campaign) => {
+                    const openRate = campaign.analytics.sent > 0
+                      ? (campaign.analytics.opened / campaign.analytics.sent * 100).toFixed(1)
+                      : '0.0';
+                    const responseRate = campaign.analytics.sent > 0
+                      ? (campaign.analytics.replied / campaign.analytics.sent * 100).toFixed(1)
+                      : '0.0';
+
+                    return (
+                      <div key={campaign.id} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">{campaign.name}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {campaign.analytics.sent} sent
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Open Rate</span>
+                            <span className="font-medium">{openRate}%</span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-2">
+                            <div
+                              className="bg-green-500 h-2 rounded-full transition-all"
+                              style={{ width: `${openRate}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Response Rate</span>
+                            <span className="font-medium">{responseRate}%</span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-2">
+                            <div
+                              className="bg-orange-500 h-2 rounded-full transition-all"
+                              style={{ width: `${responseRate}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+
+              {/* Template Performance */}
+              <Card className="p-4 sm:p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-semibold">Top Performing Templates</h3>
+                  <Button variant="outline" size="sm">
+                    View All
+                  </Button>
+                </div>
+                <div className="space-y-4">
+                  {templates.sort((a, b) => b.responseRate - a.responseRate).map((template) => (
+                    <div key={template.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm mb-1">{template.name}</p>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Eye className="w-3 h-3" />
+                            {template.openRate}%
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Reply className="w-3 h-3" />
+                            {template.responseRate}%
+                          </span>
+                          <span>{template.usageCount} uses</span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <Badge variant={template.responseRate >= 25 ? 'default' : 'secondary'}>
+                          {template.responseRate >= 25 ? 'Excellent' : 'Good'}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+
+            {/* Sequence Performance */}
+            <Card className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold">Sequence Performance</h3>
+                <Button variant="outline" size="sm">
+                  View All Sequences
+                </Button>
               </div>
-            ))}
-          </div>
-        </Card>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {sequences.map((sequence) => (
+                  <div key={sequence.id} className="space-y-4 p-4 bg-muted/30 rounded-lg">
+                    <div>
+                      <p className="font-medium mb-1">{sequence.name}</p>
+                      <p className="text-sm text-muted-foreground">{sequence.steps.length} steps</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-2xl font-bold">{sequence.enrolledCount}</p>
+                        <p className="text-xs text-muted-foreground">Enrolled</p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">{sequence.completedCount}</p>
+                        <p className="text-xs text-muted-foreground">Completed</p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">{sequence.openRate}%</p>
+                        <p className="text-xs text-muted-foreground">Open Rate</p>
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold">{sequence.responseRate}%</p>
+                        <p className="text-xs text-muted-foreground">Response</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* Pipeline Tab */}
+          <TabsContent value="pipeline" className="space-y-6">
+            {/* Pipeline Funnel */}
+            <Card className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold">Pipeline Conversion Funnel</h3>
+                <Badge variant="secondary">Live Data</Badge>
+              </div>
+              <PipelineFunnelChart data={pipelineData} />
+            </Card>
+
+            {/* Pipeline Stage Breakdown */}
+            <Card className="p-4 sm:p-6">
+              <h3 className="text-lg font-semibold mb-6">Stage Breakdown</h3>
+              <div className="space-y-3">
+                {pipelineData.map((item, idx) => {
+                  const rate = ((item.count / pipelineData[0].count) * 100).toFixed(1);
+                  return (
+                    <div key={item.stage} className="relative">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium">{item.stage}</span>
+                        <div className="flex items-center gap-4">
+                          <span className="text-sm text-muted-foreground">{item.count} candidates</span>
+                          <span className="text-sm font-semibold">{rate}%</span>
+                        </div>
+                      </div>
+                      <div className="w-full bg-muted rounded-full h-8 overflow-hidden">
+                        <div
+                          className="h-8 rounded-full flex items-center justify-end px-3 text-white text-sm font-medium transition-all"
+                          style={{
+                            width: `${rate}%`,
+                            backgroundColor: item.fill,
+                            minWidth: item.count > 0 ? '60px' : '0',
+                          }}
+                        >
+                          {parseFloat(rate) > 10 ? `${rate}%` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+
+            {/* Conversion Metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Card className="p-4">
+                <div className="text-center">
+                  <p className="text-3xl font-bold text-blue-600">80%</p>
+                  <p className="text-xs text-muted-foreground mt-1">Sourced → Contacted</p>
+                </div>
+              </Card>
+              <Card className="p-4">
+                <div className="text-center">
+                  <p className="text-3xl font-bold text-purple-600">37.5%</p>
+                  <p className="text-xs text-muted-foreground mt-1">Contacted → Responded</p>
+                </div>
+              </Card>
+              <Card className="p-4">
+                <div className="text-center">
+                  <p className="text-3xl font-bold text-orange-600">56.3%</p>
+                  <p className="text-xs text-muted-foreground mt-1">Responded → Interview</p>
+                </div>
+              </Card>
+              <Card className="p-4">
+                <div className="text-center">
+                  <p className="text-3xl font-bold text-green-600">62.5%</p>
+                  <p className="text-xs text-muted-foreground mt-1">Offer → Hired</p>
+                </div>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );

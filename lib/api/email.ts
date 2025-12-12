@@ -1,14 +1,17 @@
-import { Resend } from 'resend';
+// Use dynamic import to avoid build-time initialization issues
+import type { Resend } from 'resend';
 
-// Initialize Resend client lazily to avoid build-time errors
+// Lazily initialized Resend client
 let resendClient: Resend | null = null;
 
-function getResendClient(): Resend {
+async function getResendClient(): Promise<Resend> {
   if (!resendClient) {
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       throw new Error('RESEND_API_KEY environment variable is not set');
     }
+    // Dynamic import to avoid build-time initialization
+    const { Resend } = await import('resend');
     resendClient = new Resend(apiKey);
   }
   return resendClient;
@@ -60,7 +63,7 @@ const DEFAULT_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'Talist <noreply@tal
  */
 export async function sendEmail(params: EmailParams): Promise<EmailResponse> {
   try {
-    const resend = getResendClient();
+    const resend = await getResendClient();
     const { data, error } = await resend.emails.send({
       from: params.from || DEFAULT_FROM_EMAIL,
       to: Array.isArray(params.to) ? params.to : [params.to],
@@ -111,7 +114,7 @@ export async function sendBulkEmails(params: BulkEmailParams): Promise<{
       tags: email.tags,
     }));
 
-    const resend = getResendClient();
+    const resend = await getResendClient();
     const { data, error } = await resend.batch.send(emailRequests);
 
     if (error) {

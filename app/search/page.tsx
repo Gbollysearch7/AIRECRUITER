@@ -39,6 +39,8 @@ import { Candidate, SearchFilters } from '@/lib/types/candidate';
 import { mockCandidates } from '@/lib/data/mockData';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
+import { PaginationControls } from '@/components/ui/pagination-controls';
+import { usePagination } from '@/hooks/usePagination';
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
@@ -69,6 +71,20 @@ function SearchResultsContent() {
   const [showSaveSearchModal, setShowSaveSearchModal] = useState(false);
 
   const { addRecentSearch } = useSavedSearchesStore();
+
+  // Pagination for search results
+  const {
+    currentPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems: paginatedCandidates,
+    setPage,
+    setPageSize,
+  } = usePagination({
+    items: candidates,
+    initialPageSize: 12,
+  });
 
   useEffect(() => {
     if (query) {
@@ -390,33 +406,50 @@ function SearchResultsContent() {
 
             {/* Results Grid */}
             {!isSearching && candidates.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={
-                  viewMode === 'grid'
-                    ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
-                    : 'space-y-4'
-                }
-              >
-                {candidates.map((candidate, index) => (
-                  <motion.div
-                    key={candidate.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    <CandidateCard
-                      candidate={candidate}
-                      onClick={() => handleCandidateClick(candidate)}
-                      selectable={selectionMode}
-                      selected={selectedCandidates.has(candidate.id)}
-                      onSelect={() => toggleSelection(candidate.id)}
-                      onAddToList={() => setAddToListCandidate(candidate)}
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className={
+                    viewMode === 'grid'
+                      ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
+                      : 'space-y-4'
+                  }
+                >
+                  {paginatedCandidates.map((candidate, index) => (
+                    <motion.div
+                      key={candidate.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.03 }}
+                    >
+                      <CandidateCard
+                        candidate={candidate}
+                        onClick={() => handleCandidateClick(candidate)}
+                        selectable={selectionMode}
+                        selected={selectedCandidates.has(candidate.id)}
+                        onSelect={() => toggleSelection(candidate.id)}
+                        onAddToList={() => setAddToListCandidate(candidate)}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="mt-8">
+                    <PaginationControls
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      totalItems={totalItems}
+                      pageSize={pageSize}
+                      onPageChange={setPage}
+                      onPageSizeChange={setPageSize}
+                      pageSizeOptions={[12, 24, 48]}
                     />
-                  </motion.div>
-                ))}
-              </motion.div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Empty State */}

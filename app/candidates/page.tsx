@@ -38,6 +38,8 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { mockCandidates } from '@/lib/data/mockData';
 import { Candidate } from '@/lib/types/candidate';
 import { PipelineStage, PIPELINE_STAGE_LABELS, PIPELINE_STAGE_COLORS } from '@/lib/types/outreach';
+import { PaginationControls } from '@/components/ui/pagination-controls';
+import { usePagination } from '@/hooks/usePagination';
 
 export default function CandidatesPage() {
   const router = useRouter();
@@ -56,6 +58,20 @@ export default function CandidatesPage() {
     return matchesSearch && matchesStage;
   });
 
+  // Pagination
+  const {
+    currentPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedItems,
+    setPage,
+    setPageSize,
+  } = usePagination({
+    items: filteredCandidates,
+    initialPageSize: 10,
+  });
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -71,48 +87,48 @@ export default function CandidatesPage() {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto p-8">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Candidates</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2">Candidates</h1>
             <p className="text-muted-foreground">
               Manage all your talent prospects in one place
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             <Button variant="outline" size="sm">
-              <Download className="w-4 h-4 mr-2" />
-              Export
+              <Download className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Export</span>
             </Button>
             <Button variant="outline" size="sm">
-              <Mail className="w-4 h-4 mr-2" />
-              Bulk Email
+              <Mail className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Bulk Email</span>
             </Button>
             <Button size="sm">
-              <UserPlus className="w-4 h-4 mr-2" />
-              Add Candidate
+              <UserPlus className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Add Candidate</span>
             </Button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: 'Total Candidates', value: candidates.length, icon: Users, color: 'blue' },
             { label: 'Active Interviews', value: candidates.filter(c => c.pipelineStage === PipelineStage.INTERVIEWING).length, icon: TrendingUp, color: 'green' },
             { label: 'Pending Response', value: candidates.filter(c => c.pipelineStage === PipelineStage.CONTACTED).length, icon: Clock, color: 'yellow' },
             { label: 'Offers Extended', value: candidates.filter(c => c.pipelineStage === PipelineStage.OFFER).length, icon: Briefcase, color: 'purple' },
           ].map((stat, index) => (
-            <Card key={index} className="p-6">
+            <Card key={index} className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-2">
-                <stat.icon className={`w-8 h-8 text-${stat.color}-500`} />
+                <stat.icon className={`w-6 h-6 sm:w-8 sm:h-8 text-${stat.color}-500`} />
                 <Badge variant="secondary" className="text-xs">
                   {Math.round((stat.value / candidates.length) * 100)}%
                 </Badge>
               </div>
-              <p className="text-2xl font-bold">{stat.value}</p>
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
+              <p className="text-xl sm:text-2xl font-bold">{stat.value}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">{stat.label}</p>
             </Card>
           ))}
         </div>
@@ -152,53 +168,58 @@ export default function CandidatesPage() {
         </Card>
 
         {/* Candidates Table */}
-        <Card>
+        <Card className="mb-6">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="border-b">
                 <tr>
                   <th className="text-left p-4 font-medium">Candidate</th>
-                  <th className="text-left p-4 font-medium">Current Role</th>
-                  <th className="text-left p-4 font-medium">Location</th>
-                  <th className="text-left p-4 font-medium">Skills</th>
+                  <th className="text-left p-4 font-medium hidden md:table-cell">Current Role</th>
+                  <th className="text-left p-4 font-medium hidden lg:table-cell">Location</th>
+                  <th className="text-left p-4 font-medium hidden xl:table-cell">Skills</th>
                   <th className="text-left p-4 font-medium">Stage</th>
-                  <th className="text-left p-4 font-medium">Match</th>
+                  <th className="text-left p-4 font-medium hidden sm:table-cell">Match</th>
                   <th className="text-right p-4 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredCandidates.map((candidate, index) => (
+                {paginatedItems.map((candidate, index) => (
                   <motion.tr
                     key={candidate.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: index * 0.03 }}
                     className="border-b last:border-0 hover:bg-accent/50 cursor-pointer"
                     onClick={() => router.push(`/candidates/${candidate.id}`)}
                   >
                     <td className="p-4">
                       <div className="flex items-center gap-3">
-                        <Avatar>
+                        <Avatar className="w-8 h-8 sm:w-10 sm:h-10">
                           <AvatarImage src={candidate.avatar} />
-                          <AvatarFallback>{getInitials(candidate.name)}</AvatarFallback>
+                          <AvatarFallback className="text-xs sm:text-sm">{getInitials(candidate.name)}</AvatarFallback>
                         </Avatar>
-                        <div>
-                          <p className="font-medium">{candidate.name}</p>
-                          <p className="text-sm text-muted-foreground">{candidate.email}</p>
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{candidate.name}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground truncate md:hidden">
+                            {candidate.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate hidden md:block">
+                            {candidate.email}
+                          </p>
                         </div>
                       </div>
                     </td>
-                    <td className="p-4">
-                      <p className="font-medium">{candidate.title}</p>
-                      <p className="text-sm text-muted-foreground">{candidate.company}</p>
+                    <td className="p-4 hidden md:table-cell">
+                      <p className="font-medium truncate max-w-[200px]">{candidate.title}</p>
+                      <p className="text-sm text-muted-foreground truncate max-w-[200px]">{candidate.company}</p>
                     </td>
-                    <td className="p-4">
+                    <td className="p-4 hidden lg:table-cell">
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                        <MapPin className="w-3 h-3" />
-                        {candidate.location}
+                        <MapPin className="w-3 h-3 flex-shrink-0" />
+                        <span className="truncate max-w-[150px]">{candidate.location}</span>
                       </div>
                     </td>
-                    <td className="p-4">
+                    <td className="p-4 hidden xl:table-cell">
                       <div className="flex flex-wrap gap-1">
                         {candidate.skills.slice(0, 3).map((skill, i) => (
                           <Badge key={i} variant="secondary" className="text-xs">
@@ -213,25 +234,25 @@ export default function CandidatesPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <Badge variant="secondary" className={candidate.pipelineStage ? getStageColor(candidate.pipelineStage) : ''}>
+                      <Badge variant="secondary" className={`text-xs ${candidate.pipelineStage ? getStageColor(candidate.pipelineStage) : ''}`}>
                         {candidate.pipelineStage ? PIPELINE_STAGE_LABELS[candidate.pipelineStage] : 'New'}
                       </Badge>
                     </td>
-                    <td className="p-4">
+                    <td className="p-4 hidden sm:table-cell">
                       <div className="flex items-center gap-2">
-                        <div className="w-16 h-2 bg-secondary rounded-full overflow-hidden">
+                        <div className="w-12 sm:w-16 h-2 bg-secondary rounded-full overflow-hidden">
                           <div
                             className="h-full bg-primary"
                             style={{ width: `${candidate.matchScore}%` }}
                           />
                         </div>
-                        <span className="text-sm font-medium">{candidate.matchScore}%</span>
+                        <span className="text-xs sm:text-sm font-medium">{candidate.matchScore}%</span>
                       </div>
                     </td>
                     <td className="p-4 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -260,6 +281,19 @@ export default function CandidatesPage() {
             </table>
           </div>
         </Card>
+
+        {/* Pagination */}
+        {filteredCandidates.length > 0 && (
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            className="mb-6"
+          />
+        )}
 
         {filteredCandidates.length === 0 && (
           <div className="text-center py-12">

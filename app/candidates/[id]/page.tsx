@@ -21,6 +21,7 @@ import {
   Share2,
   AlertCircle,
   PanelRightOpen,
+  MessageCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -39,6 +40,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { CommentSection } from '@/components/comments/CommentSection';
 
 function CandidateProfileContent() {
   const params = useParams();
@@ -321,10 +323,14 @@ function CandidateProfileContent() {
 
               {/* Tabs */}
               <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
                   <TabsTrigger value="experience">Experience</TabsTrigger>
                   <TabsTrigger value="education">Education</TabsTrigger>
+                  <TabsTrigger value="notes" className="flex items-center gap-1">
+                    <MessageCircle className="w-3 h-3" />
+                    Notes
+                  </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-6">
@@ -465,6 +471,10 @@ function CandidateProfileContent() {
                       </p>
                     </Card>
                   )}
+                </TabsContent>
+
+                <TabsContent value="notes" className="space-y-4">
+                  <CommentSection candidateId={candidate.id} />
                 </TabsContent>
               </Tabs>
             </motion.div>
