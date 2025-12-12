@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { motion } from 'framer-motion';
 import {
   Mail,
@@ -16,12 +17,16 @@ import {
   Clock,
   ArrowRight,
   FileText,
+  Tag,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { TimelineEvent, TimelineEventType } from '@/lib/types/outreach';
+import { TimelineEvent } from '@/lib/types/outreach';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+
+// TimelineEvent type is: 'email' | 'note' | 'stage_change' | 'call' | 'meeting' | 'list_add' | 'tag_add'
+type TimelineEventType = TimelineEvent['type'];
 
 interface ActivityTimelineProps {
   events: TimelineEvent[];
@@ -35,41 +40,29 @@ export function ActivityTimeline({
   maxItems = 10,
 }: ActivityTimelineProps) {
   const getEventIcon = (type: TimelineEventType) => {
-    const icons = {
-      [TimelineEventType.CREATED]: <UserPlus className="w-4 h-4" />,
-      [TimelineEventType.EMAIL_SENT]: <Send className="w-4 h-4" />,
-      [TimelineEventType.EMAIL_OPENED]: <Eye className="w-4 h-4" />,
-      [TimelineEventType.EMAIL_CLICKED]: <Mail className="w-4 h-4" />,
-      [TimelineEventType.EMAIL_REPLIED]: <Reply className="w-4 h-4" />,
-      [TimelineEventType.CALL_SCHEDULED]: <Calendar className="w-4 h-4" />,
-      [TimelineEventType.CALL_COMPLETED]: <Phone className="w-4 h-4" />,
-      [TimelineEventType.MEETING_SCHEDULED]: <Calendar className="w-4 h-4" />,
-      [TimelineEventType.MEETING_COMPLETED]: <Video className="w-4 h-4" />,
-      [TimelineEventType.NOTE_ADDED]: <MessageSquare className="w-4 h-4" />,
-      [TimelineEventType.STAGE_CHANGED]: <ArrowRight className="w-4 h-4" />,
-      [TimelineEventType.LIST_ADDED]: <FileText className="w-4 h-4" />,
-      [TimelineEventType.PROFILE_UPDATED]: <Edit className="w-4 h-4" />,
+    const icons: Record<TimelineEventType, React.ReactNode> = {
+      email: <Mail className="w-4 h-4" />,
+      note: <MessageSquare className="w-4 h-4" />,
+      stage_change: <ArrowRight className="w-4 h-4" />,
+      call: <Phone className="w-4 h-4" />,
+      meeting: <Video className="w-4 h-4" />,
+      list_add: <FileText className="w-4 h-4" />,
+      tag_add: <Tag className="w-4 h-4" />,
     };
-    return icons[type];
+    return icons[type] || <MessageSquare className="w-4 h-4" />;
   };
 
   const getEventColor = (type: TimelineEventType) => {
-    const colors = {
-      [TimelineEventType.CREATED]: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-      [TimelineEventType.EMAIL_SENT]: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-      [TimelineEventType.EMAIL_OPENED]: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
-      [TimelineEventType.EMAIL_CLICKED]: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
-      [TimelineEventType.EMAIL_REPLIED]: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
-      [TimelineEventType.CALL_SCHEDULED]: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
-      [TimelineEventType.CALL_COMPLETED]: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
-      [TimelineEventType.MEETING_SCHEDULED]: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
-      [TimelineEventType.MEETING_COMPLETED]: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-      [TimelineEventType.NOTE_ADDED]: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
-      [TimelineEventType.STAGE_CHANGED]: 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300',
-      [TimelineEventType.LIST_ADDED]: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
-      [TimelineEventType.PROFILE_UPDATED]: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+    const colors: Record<TimelineEventType, string> = {
+      email: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+      note: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+      stage_change: 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300',
+      call: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+      meeting: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+      list_add: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+      tag_add: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
     };
-    return colors[type];
+    return colors[type] || 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
   };
 
   const sortedEvents = [...events].sort(
@@ -127,9 +120,9 @@ export function ActivityTimeline({
 
                 {/* Metadata */}
                 <div className="flex items-center gap-2 mt-3 flex-wrap">
-                  {event.actor && (
+                  {event.actorName && (
                     <Badge variant="secondary" className="text-xs">
-                      {event.actor}
+                      {event.actorName}
                     </Badge>
                   )}
                   {event.metadata && Object.keys(event.metadata).length > 0 && (

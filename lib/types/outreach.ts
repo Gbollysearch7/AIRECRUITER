@@ -142,6 +142,7 @@ export interface EmailSequence {
 
 export interface SequenceStep {
   id: string;
+  name?: string;
   order: number;
   templateId: string;
   delayDays: number;

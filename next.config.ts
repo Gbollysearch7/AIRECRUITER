@@ -6,10 +6,6 @@ const nextConfig: NextConfig = {
     // TODO: Fix type errors and re-enable
     ignoreBuildErrors: true,
   },
-  eslint: {
-    // TODO: Fix lint errors and re-enable
-    ignoreDuringBuilds: true,
-  },
 };
 
 export default nextConfig;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Mail,
@@ -36,40 +36,49 @@ export function CommunicationHistory({
   const [filter, setFilter] = useState<'all' | CommunicationType>('all');
 
   const getTypeIcon = (type: CommunicationType) => {
-    const icons = {
-      [CommunicationType.EMAIL]: <Mail className="w-4 h-4" />,
-      [CommunicationType.PHONE]: <Phone className="w-4 h-4" />,
+    const icons: Record<CommunicationType, React.ReactNode> = {
+      [CommunicationType.EMAIL_SENT]: <Mail className="w-4 h-4" />,
+      [CommunicationType.EMAIL_RECEIVED]: <Mail className="w-4 h-4" />,
+      [CommunicationType.CALL]: <Phone className="w-4 h-4" />,
       [CommunicationType.NOTE]: <MessageSquare className="w-4 h-4" />,
+      [CommunicationType.STAGE_CHANGE]: <MessageSquare className="w-4 h-4" />,
       [CommunicationType.MEETING]: <Video className="w-4 h-4" />,
-      [CommunicationType.LINKEDIN]: <MessageSquare className="w-4 h-4" />,
+      [CommunicationType.LINKEDIN_MESSAGE]: <MessageSquare className="w-4 h-4" />,
+      [CommunicationType.SMS]: <MessageSquare className="w-4 h-4" />,
     };
-    return icons[type];
+    return icons[type] || <MessageSquare className="w-4 h-4" />;
   };
 
   const getTypeColor = (type: CommunicationType) => {
-    const colors = {
-      [CommunicationType.EMAIL]: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-      [CommunicationType.PHONE]: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+    const colors: Record<CommunicationType, string> = {
+      [CommunicationType.EMAIL_SENT]: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+      [CommunicationType.EMAIL_RECEIVED]: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+      [CommunicationType.CALL]: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
       [CommunicationType.NOTE]: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+      [CommunicationType.STAGE_CHANGE]: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
       [CommunicationType.MEETING]: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
-      [CommunicationType.LINKEDIN]: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
+      [CommunicationType.LINKEDIN_MESSAGE]: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
+      [CommunicationType.SMS]: 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300',
     };
-    return colors[type];
+    return colors[type] || 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300';
   };
 
   const getTypeLabel = (type: CommunicationType) => {
-    const labels = {
-      [CommunicationType.EMAIL]: 'Email',
-      [CommunicationType.PHONE]: 'Phone Call',
+    const labels: Record<CommunicationType, string> = {
+      [CommunicationType.EMAIL_SENT]: 'Email Sent',
+      [CommunicationType.EMAIL_RECEIVED]: 'Email Received',
+      [CommunicationType.CALL]: 'Phone Call',
       [CommunicationType.NOTE]: 'Note',
+      [CommunicationType.STAGE_CHANGE]: 'Stage Change',
       [CommunicationType.MEETING]: 'Meeting',
-      [CommunicationType.LINKEDIN]: 'LinkedIn',
+      [CommunicationType.LINKEDIN_MESSAGE]: 'LinkedIn',
+      [CommunicationType.SMS]: 'SMS',
     };
-    return labels[type];
+    return labels[type] || 'Communication';
   };
 
-  const getDirectionIcon = (direction: 'inbound' | 'outbound') => {
-    return direction === 'outbound' ? (
+  const getDirectionIcon = (direction?: 'sent' | 'received') => {
+    return direction === 'sent' ? (
       <Send className="w-3 h-3" />
     ) : (
       <Reply className="w-3 h-3" />
@@ -82,13 +91,13 @@ export function CommunicationHistory({
       : communications.filter((c) => c.type === filter);
 
   const sortedCommunications = [...filteredCommunications].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
 
   const stats = {
     total: communications.length,
-    emails: communications.filter((c) => c.type === CommunicationType.EMAIL).length,
-    calls: communications.filter((c) => c.type === CommunicationType.PHONE).length,
+    emails: communications.filter((c) => c.type === CommunicationType.EMAIL_SENT || c.type === CommunicationType.EMAIL_RECEIVED).length,
+    calls: communications.filter((c) => c.type === CommunicationType.CALL).length,
     meetings: communications.filter((c) => c.type === CommunicationType.MEETING).length,
   };
 
@@ -167,13 +176,13 @@ export function CommunicationHistory({
       </div>
 
       {/* Filter Tabs */}
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
+      <Tabs value={filter} onValueChange={(v) => setFilter(v as 'all' | CommunicationType)}>
         <TabsList>
           <TabsTrigger value="all">All ({stats.total})</TabsTrigger>
-          <TabsTrigger value={CommunicationType.EMAIL}>
+          <TabsTrigger value={CommunicationType.EMAIL_SENT}>
             Emails ({stats.emails})
           </TabsTrigger>
-          <TabsTrigger value={CommunicationType.PHONE}>
+          <TabsTrigger value={CommunicationType.CALL}>
             Calls ({stats.calls})
           </TabsTrigger>
           <TabsTrigger value={CommunicationType.MEETING}>
@@ -206,16 +215,16 @@ export function CommunicationHistory({
                     <div className="flex items-center gap-2 mb-1">
                       <h4 className="font-semibold">{comm.subject || getTypeLabel(comm.type)}</h4>
                       <Badge variant="secondary" className="text-xs">
-                        {comm.direction === 'outbound' ? 'Sent' : 'Received'}
+                        {comm.direction === 'sent' ? 'Sent' : 'Received'}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Calendar className="w-3 h-3" />
-                      <span>{format(new Date(comm.createdAt), 'MMM d, yyyy h:mm a')}</span>
-                      {comm.createdBy && (
+                      <span>{format(new Date(comm.timestamp), 'MMM d, yyyy h:mm a')}</span>
+                      {comm.from && (
                         <>
                           <span>•</span>
-                          <span>by {comm.createdBy}</span>
+                          <span>from {comm.from}</span>
                         </>
                       )}
                     </div>
@@ -225,7 +234,7 @@ export function CommunicationHistory({
                 {/* Direction Indicator */}
                 <div
                   className={`p-2 rounded-lg ${
-                    comm.direction === 'outbound'
+                    comm.direction === 'sent'
                       ? 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
                       : 'bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400'
                   }`}
@@ -240,11 +249,11 @@ export function CommunicationHistory({
               )}
 
               {/* Email Metrics */}
-              {comm.type === CommunicationType.EMAIL && (
+              {(comm.type === CommunicationType.EMAIL_SENT || comm.type === CommunicationType.EMAIL_RECEIVED) && comm.metadata && (
                 <div className="flex items-center gap-4 pt-3 border-t border-border">
-                  {comm.opened !== undefined && (
+                  {comm.metadata.opened !== undefined && (
                     <div className="flex items-center gap-1 text-xs">
-                      {comm.opened ? (
+                      {comm.metadata.opened ? (
                         <>
                           <Eye className="w-3 h-3 text-green-600" />
                           <span className="text-green-600 font-medium">Opened</span>
@@ -257,16 +266,10 @@ export function CommunicationHistory({
                       )}
                     </div>
                   )}
-                  {comm.clicked !== undefined && comm.clicked && (
+                  {comm.metadata.clicked !== undefined && comm.metadata.clicked && (
                     <div className="flex items-center gap-1 text-xs">
                       <MousePointerClick className="w-3 h-3 text-blue-600" />
                       <span className="text-blue-600 font-medium">Clicked</span>
-                    </div>
-                  )}
-                  {comm.replied !== undefined && comm.replied && (
-                    <div className="flex items-center gap-1 text-xs">
-                      <CheckCircle2 className="w-3 h-3 text-purple-600" />
-                      <span className="text-purple-600 font-medium">Replied</span>
                     </div>
                   )}
                 </div>

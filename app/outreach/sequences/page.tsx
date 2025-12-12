@@ -241,7 +241,7 @@ export default function SequencesPage() {
                                   {stepIdx + 1}
                                 </div>
                                 <div className="text-xs text-center max-w-[100px]">
-                                  <div className="font-medium truncate">{step.name}</div>
+                                  <div className="font-medium truncate">{step.name || `Step ${stepIdx + 1}`}</div>
                                   <div className="text-muted-foreground">
                                     Day {step.delayDays}
                                   </div>
