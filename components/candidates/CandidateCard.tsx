@@ -13,15 +13,23 @@ import {
   Check,
   Brain,
   FolderPlus,
+  PanelRightOpen,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { Candidate } from '@/lib/types/candidate';
 import { StageBadge } from '@/components/pipeline/StageBadge';
 import { PipelineStage } from '@/lib/types/outreach';
 import { cn } from '@/lib/utils';
+import { useSplitView } from '@/lib/contexts/SplitViewContext';
 
 interface CandidateCardProps {
   candidate: Candidate;
@@ -33,6 +41,8 @@ interface CandidateCardProps {
 }
 
 export function CandidateCard({ candidate, onClick, selectable = false, selected = false, onSelect, onAddToList }: CandidateCardProps) {
+  const { openSplitView } = useSplitView();
+
   const getMatchScoreColor = (score: number) => {
     if (score >= 90) return 'text-green-600 bg-green-50 dark:bg-green-950';
     if (score >= 75) return 'text-blue-600 bg-blue-50 dark:bg-blue-950';
@@ -164,15 +174,25 @@ export function CandidateCard({ candidate, onClick, selectable = false, selected
         <div className="flex items-center justify-between pt-4 border-t border-border/50">
           <div className="flex items-center gap-3">
             {candidate.linkedin && (
-              <a
-                href={candidate.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Linkedin className="w-4 h-4" />
-              </a>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openSplitView(candidate.linkedin!, `${candidate.name} - LinkedIn`, 'linkedin');
+                      }}
+                      className="text-muted-foreground hover:text-blue-600 transition-colors flex items-center gap-1 group"
+                    >
+                      <Linkedin className="w-4 h-4" />
+                      <PanelRightOpen className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Open in split view</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
             {candidate.github && (
               <a
