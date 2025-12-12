@@ -9,15 +9,22 @@ import { Candidate, SearchFilters } from '@/lib/types/candidate';
 export class ExaAPI {
   /**
    * Search for candidates using the secure server-side API
+   * @param filters - Search filters including query, location, skills, etc.
+   * @param limit - Optional limit override (default uses filters.limit or 25)
    */
-  async searchCandidates(filters: SearchFilters): Promise<Candidate[]> {
+  async searchCandidates(filters: SearchFilters, limit?: number): Promise<Candidate[]> {
     try {
+      const searchFilters = {
+        ...filters,
+        limit: limit ?? filters.limit ?? 25,
+      };
+
       const response = await fetch('/api/search/candidates', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(filters),
+        body: JSON.stringify(searchFilters),
       });
 
       if (!response.ok) {

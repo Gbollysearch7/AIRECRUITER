@@ -79,6 +79,7 @@ export interface SearchFilters {
     end: Date;
   };
   matchScoreMin?: number;
+  limit?: number; // Number of results to return (default: 25)
 }
 
 export interface SearchResult {

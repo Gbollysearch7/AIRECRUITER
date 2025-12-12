@@ -1,18 +1,22 @@
-# Exa API Integration Guide
+# Exa Websets API Integration Guide
 
 ## Overview
-TALIST now uses the Exa API for intelligent candidate search. Exa provides neural search capabilities that can find candidates across the web based on natural language queries.
+TALIST uses the **Exa Websets API** for intelligent candidate search. Unlike basic web search, Websets is purpose-built for finding **people entities** with:
+- Structured person data (name, title, company, location)
+- Automatic enrichments (email, LinkedIn, GitHub)
+- Criteria-based verification with match reasoning
+- Professional-grade recruiting capabilities
 
 ## Setup Instructions
 
 ### 1. Get Your Exa API Key
-1. Visit [Exa Dashboard](https://dashboard.exa.ai/)
+1. Visit [Exa Dashboard](https://dashboard.exa.ai/api-keys)
 2. Sign up or log in to your account
 3. Navigate to API Keys section
 4. Copy your API key
 
 ### 2. Configure Environment Variables
-Open `.env.local` in the project root and add your API key:
+Create a `.env.local` file in the project root (copy from `.env.example`):
 
 ```env
 EXA_API_KEY=your_actual_api_key_here
@@ -38,13 +42,20 @@ User Search Query → Search Page (Client)
                          ↓
                 /api/search/candidates (Server)
                          ↓
-                    Exa API (External)
+                    WebsetsAPI.searchCandidates()
                          ↓
-                Transform & Return Results
+              Exa Websets API (External)
+                         ↓
+        1. Creates Webset with person entity search
+        2. Adds enrichments (email, LinkedIn, GitHub)
+        3. Polls until search completes
+        4. Retrieves items and transforms to Candidates
+                         ↓
+                Return Structured Results
 ```
 
 ### Security
-- API keys are stored server-side only
+- API keys are stored server-side only (`process.env.EXA_API_KEY`)
 - Never exposed to the client browser
 - All Exa API calls go through secure Next.js API routes
 
@@ -52,14 +63,45 @@ User Search Query → Search Page (Client)
 
 #### Client-Side
 - **`/lib/api/exa.ts`**: Client-side wrapper that calls our API
-- **`/app/search/page.tsx`**: Search interface that uses the Exa API
+- **`/app/search/page.tsx`**: Search interface
 
 #### Server-Side
-- **`/app/api/search/candidates/route.ts`**: Secure API endpoint
-  - Validates API key
-  - Builds search query from filters
-  - Calls Exa API
-  - Transforms results to candidate format
+- **`/app/api/search/candidates/route.ts`**: API endpoint that uses WebsetsAPI
+- **`/lib/api/websets.ts`**: Websets API implementation
+- **`/lib/types/websets.ts`**: TypeScript types for Websets API
+
+## Websets API Details
+
+### Base URL
+```
+https://api.exa.ai/websets/v0
+```
+
+### Authentication
+```
+Header: x-api-key: YOUR_API_KEY
+```
+
+### Key Endpoints Used
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/websets` | POST | Create a new webset with search |
+| `/websets/{id}` | GET | Get webset status and progress |
+| `/websets/{id}/items` | GET | List found candidates |
+
+### Entity Types
+- `person` - For finding people/candidates (used by TALIST)
+- `company` - For finding companies
+- `article` - For finding articles
+- `research_paper` - For finding research papers
+
+### Enrichment Formats
+- `email` - Professional email addresses
+- `url` - URLs (LinkedIn, GitHub profiles)
+- `text` - Free-form text data
+- `phone` - Phone numbers
+- `date` - Dates
+- `number` - Numeric values
 
 ## Using the Search
 
@@ -74,36 +116,39 @@ The search supports additional filters:
 - **Location**: Filter by city or region
 - **Skills**: Specific technical skills
 - **Companies**: Target specific companies
-- **Experience Level**: Junior, mid-level, senior
-- **Salary Range**: Expected compensation
 
-### Example Query Building
+### How Criteria Work
+When you add skills or location filters, the system creates **criteria** that Websets uses to verify each candidate:
 
-When you search for: `"React developers in NYC"`
+```typescript
+criteria: [
+  { description: "Has experience with React or TypeScript" },
+  { description: "Located in or willing to work in San Francisco" }
+]
+```
 
-With filters:
-- Skills: ["TypeScript", "Node.js"]
-- Min Experience: 3 years
-
-The system builds: `"React developers in NYC with skills: TypeScript, Node.js"`
+Each candidate receives an evaluation (`yes`, `no`, `maybe`) with reasoning.
 
 ## API Response Format
 
-Exa returns results that are transformed into:
+Websets returns structured person entities that are transformed into:
 
 ```typescript
 {
   id: string;
   name: string;
-  currentTitle: string;
-  currentCompany: string;
+  title: string;
+  company: string;
   location: string;
-  linkedin?: string;
-  github?: string;
+  email?: string;        // From enrichment
+  linkedin?: string;     // From enrichment
+  github?: string;       // From enrichment
+  avatar?: string;
   summary: string;
   skills: Array<{name: string; category: string}>;
-  matchScore: number; // 0-100
-  // ... more fields
+  matchScore: number;    // Calculated from criteria evaluations
+  tags: string[];        // From satisfied criteria
+  source: 'websets';
 }
 ```
 
@@ -111,84 +156,84 @@ Exa returns results that are transformed into:
 
 ### Adjusting Search Parameters
 
-Edit `/app/api/search/candidates/route.ts`:
+Edit `/lib/api/websets.ts` in the `searchCandidates` method:
 
 ```typescript
-const response = await fetch(`${EXA_BASE_URL}/search`, {
-  // ... headers
-  body: JSON.stringify({
+const webset = await this.createWebset({
+  search: {
     query: searchQuery,
-    num_results: 50,           // Adjust number of results
-    type: 'neural',            // 'neural' or 'keyword'
-    use_autoprompt: true,      // Let Exa optimize query
-    include_domains: [         // Limit to specific domains
-      'linkedin.com',
-      'github.com'
-    ],
-  }),
+    count: 50,  // Number of candidates to find
+    entity: {
+      type: 'person',  // Entity type
+    },
+    criteria: criteria,  // Verification criteria
+  },
+  enrichments: [
+    { description: 'Find the professional email address', format: 'email' },
+    { description: 'Find the LinkedIn profile URL', format: 'url' },
+    { description: 'Find the GitHub profile URL if available', format: 'url' },
+  ],
 });
 ```
 
-### Improving Data Extraction
+### Adding More Enrichments
 
-The helper functions in `route.ts` extract candidate information:
-- `extractTitle()`: Parses job titles
-- `extractCompany()`: Finds company names
-- `extractLocation()`: Identifies locations
-- `extractSkills()`: Matches technical skills
+You can add additional enrichments:
 
-You can enhance these to improve data quality.
+```typescript
+enrichments: [
+  { description: 'Find years of experience', format: 'number' },
+  { description: 'Find current salary if available', format: 'text' },
+  { description: 'Find education background', format: 'text' },
+]
+```
 
 ## Troubleshooting
 
 ### "Exa API key not configured"
 - Check that `.env.local` exists
-- Verify `EXA_API_KEY` is set correctly
+- Verify `EXA_API_KEY` is set correctly (not `NEXT_PUBLIC_EXA_API_KEY`)
 - Restart the development server
+
+### "Search timed out"
+- Websets searches can take 30 seconds to several minutes
+- The default timeout is 5 minutes
+- Complex queries with many criteria take longer
 
 ### "Failed to search candidates"
 - Verify your API key is valid
 - Check your Exa account quota
-- Review browser console for detailed errors
+- Review server console for detailed errors
 
 ### Getting Mock Data Instead of Real Results
-- This happens automatically if the Exa API fails
+- This happens automatically if the Websets API fails
 - Check the toast notification for error details
 - Verify your API key and network connection
 
 ## Testing
 
 ### Test with Mock Data
-The app falls back to mock data if Exa API fails, so you can develop without an API key initially.
+The app falls back to mock data if the API fails, so you can develop without an API key initially.
 
 ### Test with Real API
-1. Set up your API key
+1. Set up your API key in `.env.local`
 2. Go to `/search`
-3. Enter a query like "software engineers"
-4. Watch the progress indicator
-5. Review results
+3. Enter a query like "software engineers in San Francisco"
+4. Watch the progress indicator (searches can take 30s-2min)
+5. Review structured results with enriched data
 
 ## Rate Limits & Quotas
 
-Exa API has usage limits based on your plan:
-- Check your dashboard for current usage
-- Implement caching if needed
-- Consider adding request throttling for production
-
-## Next Steps
-
-- [ ] Add caching layer (Redis/Vercel KV)
-- [ ] Implement request rate limiting
-- [ ] Add more sophisticated query building
-- [ ] Enhance data extraction algorithms
-- [ ] Create saved searches feature
-- [ ] Add real-time search suggestions
+Exa Websets API has usage limits based on your plan:
+- Check your [dashboard](https://dashboard.exa.ai/) for current usage
+- Each search creates a webset that consumes credits
+- Enrichments consume additional credits
 
 ## Support
 
 For Exa API issues:
-- [Exa Documentation](https://docs.exa.ai/)
-- [Exa Support](https://exa.ai/support)
+- [Exa Documentation](https://docs.exa.ai/websets/api/overview)
+- [Exa Dashboard](https://dashboard.exa.ai/)
 
 For TALIST issues:
 - Check this guide

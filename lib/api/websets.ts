@@ -5,11 +5,11 @@ import {
   ListWebsetItemsResponse,
   WebsetItem,
   Webset,
-  SearchStatus,
 } from '@/lib/types/websets';
 import { Candidate, SearchFilters } from '@/lib/types/candidate';
 
-const EXA_API_KEY = process.env.NEXT_PUBLIC_EXA_API_KEY || '';
+// Server-side only - API key never exposed to client
+const EXA_API_KEY = process.env.EXA_API_KEY || '';
 const WEBSETS_BASE_URL = 'https://api.exa.ai/websets/v0';
 
 export class WebsetsAPI {
@@ -170,7 +170,7 @@ export class WebsetsAPI {
     filters: SearchFilters,
     onProgress?: (progress: number, found: number) => void
   ): Promise<Candidate[]> {
-    const { query, location, skills, companies } = filters;
+    const { query, location, skills, companies, limit = 25 } = filters;
 
     // Build a sophisticated search query
     let searchQuery = query;
@@ -216,11 +216,14 @@ export class WebsetsAPI {
       },
     ];
 
+    // Use the limit from filters (default 25, max 100)
+    const resultsCount = Math.min(Math.max(limit, 1), 100);
+
     // Create webset with search
     const webset = await this.createWebset({
       search: {
         query: searchQuery,
-        count: 50,
+        count: resultsCount,
         entity: {
           type: 'person',
         },
@@ -238,7 +241,7 @@ export class WebsetsAPI {
 
     // Get all items (candidates)
     const itemsResponse = await this.listWebsetItems(completedWebset.id, {
-      limit: 100,
+      limit: resultsCount,
     });
 
     // Transform WebsetItems to Candidates
@@ -249,22 +252,24 @@ export class WebsetsAPI {
    * Transform WebsetItems to our Candidate type
    */
   private transformItemsToCandidates(items: WebsetItem[]): Candidate[] {
-    return items.map((item) => {
+    const candidates: Candidate[] = [];
+
+    for (const item of items) {
       // Only handle Person entities
       if (item.properties.type !== 'person') {
-        return null;
+        continue;
       }
 
       const person = item.properties.person;
 
-      // Extract enrichment data
+      // Extract enrichment data with null safety
       const enrichments = item.enrichments || [];
-      const emailEnrichment = enrichments.find((e) => e.format === 'email');
+      const emailEnrichment = enrichments.find((e) => e.format === 'email' && e.result?.length > 0);
       const linkedinEnrichment = enrichments.find(
-        (e) => e.format === 'url' && e.result[0]?.includes('linkedin')
+        (e) => e.format === 'url' && e.result?.length > 0 && e.result[0]?.includes('linkedin')
       );
       const githubEnrichment = enrichments.find(
-        (e) => e.format === 'url' && e.result[0]?.includes('github')
+        (e) => e.format === 'url' && e.result?.length > 0 && e.result[0]?.includes('github')
       );
 
       // Calculate match score from evaluations
@@ -273,7 +278,7 @@ export class WebsetsAPI {
       // Extract skills from evaluations and description
       const skills = this.extractSkills(item);
 
-      return {
+      candidates.push({
         id: item.id,
         name: person.name,
         title: person.position || 'Professional',
@@ -285,16 +290,18 @@ export class WebsetsAPI {
         avatar: person.pictureUrl,
         summary: item.properties.description || `${person.position} at ${person.company?.name}`,
         skills: skills,
-        experience: [], // Could be extracted from description or additional enrichments
-        education: [], // Could be extracted from description or additional enrichments
+        experience: [],
+        education: [],
         matchScore: matchScore,
         lastUpdated: new Date(item.updatedAt),
         source: 'websets',
         tags: item.evaluations
           .filter((e) => e.satisfied === 'yes')
           .map((e) => e.criterion.substring(0, 30)),
-      };
-    }).filter((c): c is Candidate => c !== null);
+      });
+    }
+
+    return candidates;
   }
 
   /**
