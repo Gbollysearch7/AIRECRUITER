@@ -1,7 +1,18 @@
 import { Resend } from 'resend';
 
-// Initialize Resend client
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize Resend client lazily to avoid build-time errors
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      throw new Error('RESEND_API_KEY environment variable is not set');
+    }
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
 
 export interface EmailParams {
   to: string | string[];
@@ -49,6 +60,7 @@ const DEFAULT_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'Talist <noreply@tal
  */
 export async function sendEmail(params: EmailParams): Promise<EmailResponse> {
   try {
+    const resend = getResendClient();
     const { data, error } = await resend.emails.send({
       from: params.from || DEFAULT_FROM_EMAIL,
       to: Array.isArray(params.to) ? params.to : [params.to],
@@ -99,6 +111,7 @@ export async function sendBulkEmails(params: BulkEmailParams): Promise<{
       tags: email.tags,
     }));
 
+    const resend = getResendClient();
     const { data, error } = await resend.batch.send(emailRequests);
 
     if (error) {
