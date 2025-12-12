@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  Search,
   Grid3x3,
   List,
   Sparkles,
@@ -12,6 +11,7 @@ import {
   BookmarkPlus,
   CheckSquare,
   Users,
+  Search,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CandidateCard } from '@/components/candidates/CandidateCard';
+import { BooleanSearchInput } from '@/components/search/BooleanSearchInput';
 import { CandidateCardSkeleton } from '@/components/candidates/CandidateCardSkeleton';
 import { BulkActionBar } from '@/components/search/BulkActionBar';
 import { AdvancedFilters, SearchFilters as AdvancedSearchFilters } from '@/components/search/AdvancedFilters';
@@ -191,29 +192,14 @@ function SearchResultsContent() {
         <div className="mb-4 sm:mb-6 lg:mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4">Search Candidates</h1>
 
-          {/* Search Bar */}
+          {/* Boolean Search Bar */}
           <div className="max-w-4xl mb-3 sm:mb-4">
-            <div className="relative glass-morphism rounded-xl p-1">
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-muted-foreground ml-3" />
-                <Input
-                  type="text"
-                  placeholder="Search candidates..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base"
-                />
-                <Button
-                  onClick={handleSearch}
-                  size="sm"
-                  className="bg-primary text-white hover:bg-primary/90"
-                >
-                  <Sparkles className="w-3 h-3 sm:mr-1" />
-                  <span className="hidden sm:inline">Search</span>
-                </Button>
-              </div>
-            </div>
+            <BooleanSearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onSearch={handleSearch}
+              placeholder="Search with boolean operators (AND, OR, NOT, &quot;exact phrase&quot;)..."
+            />
           </div>
 
           {/* Results Limit & Actions Row */}
