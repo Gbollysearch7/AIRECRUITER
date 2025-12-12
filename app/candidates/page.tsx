@@ -40,12 +40,14 @@ import { Candidate } from '@/lib/types/candidate';
 import { PipelineStage, PIPELINE_STAGE_LABELS, PIPELINE_STAGE_COLORS } from '@/lib/types/outreach';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { usePagination } from '@/hooks/usePagination';
+import { ExportModal } from '@/components/export/ExportModal';
 
 export default function CandidatesPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
   const [candidates] = useState<Candidate[]>(mockCandidates);
+  const [showExportModal, setShowExportModal] = useState(false);
 
   const filteredCandidates = candidates.filter(candidate => {
     const matchesSearch =
@@ -97,7 +99,7 @@ export default function CandidatesPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={() => setShowExportModal(true)}>
               <Download className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Export</span>
             </Button>
@@ -305,6 +307,14 @@ export default function CandidatesPage() {
           </div>
         )}
       </div>
+
+      {/* Export Modal */}
+      <ExportModal
+        open={showExportModal}
+        onOpenChange={setShowExportModal}
+        candidates={filteredCandidates}
+        title="Candidates Export"
+      />
     </AppLayout>
   );
 }

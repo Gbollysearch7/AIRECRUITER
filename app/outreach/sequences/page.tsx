@@ -31,10 +31,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockEmailSequences } from '@/lib/data/mockData';
+import { useSequencesStore } from '@/lib/stores/useSequencesStore';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SequencesPage() {
-  const [sequences] = useState(mockEmailSequences);
+  const router = useRouter();
+  const { toast } = useToast();
+  const { sequences, toggleSequenceActive, deleteSequence, duplicateSequence } = useSequencesStore();
   const [searchQuery, setSearchQuery] = useState('');
 
   const getStatusColor = (isActive: boolean) => {
@@ -61,7 +65,10 @@ export default function SequencesPage() {
               Automate your outreach with multi-step email sequences
             </p>
           </div>
-          <Button className="bg-primary text-white hover:bg-primary/90">
+          <Button
+            className="bg-primary text-white hover:bg-primary/90"
+            onClick={() => router.push('/outreach/sequences/new/edit')}
+          >
             <Plus className="w-4 h-4 mr-2" />
             Create Sequence
           </Button>
@@ -146,7 +153,14 @@ export default function SequencesPage() {
 
         {/* Sequences List */}
         <div className="space-y-4">
-          {sequences.map((sequence, idx) => {
+          {sequences
+            .filter((seq) =>
+              searchQuery
+                ? seq.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                  seq.description?.toLowerCase().includes(searchQuery.toLowerCase())
+                : true
+            )
+            .map((sequence, idx) => {
             const performance = getPerformanceLabel(sequence.responseRate);
 
             return (
@@ -198,15 +212,23 @@ export default function SequencesPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.push(`/outreach/sequences/${sequence.id}/edit`)}>
                               <Eye className="w-4 h-4 mr-2" />
                               View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.push(`/outreach/sequences/${sequence.id}/edit`)}>
                               <Edit className="w-4 h-4 mr-2" />
                               Edit
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
+                              toggleSequenceActive(sequence.id);
+                              toast({
+                                title: sequence.isActive ? 'Sequence paused' : 'Sequence activated',
+                                description: sequence.isActive
+                                  ? 'The sequence has been paused'
+                                  : 'The sequence is now active',
+                              });
+                            }}>
                               {sequence.isActive ? (
                                 <>
                                   <Pause className="w-4 h-4 mr-2" />
@@ -219,11 +241,28 @@ export default function SequencesPage() {
                                 </>
                               )}
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
+                              const newId = duplicateSequence(sequence.id);
+                              if (newId) {
+                                toast({
+                                  title: 'Sequence duplicated',
+                                  description: 'A copy of the sequence has been created',
+                                });
+                              }
+                            }}>
                               <Copy className="w-4 h-4 mr-2" />
                               Duplicate
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
+                            <DropdownMenuItem
+                              className="text-red-600"
+                              onClick={() => {
+                                deleteSequence(sequence.id);
+                                toast({
+                                  title: 'Sequence deleted',
+                                  description: 'The sequence has been removed',
+                                });
+                              }}
+                            >
                               <Trash2 className="w-4 h-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
@@ -308,11 +347,25 @@ export default function SequencesPage() {
 
                       {/* Actions */}
                       <div className="flex gap-2 mt-4">
-                        <Button size="sm" variant="outline">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => router.push(`/outreach/sequences/${sequence.id}/edit`)}
+                        >
                           <Eye className="w-4 h-4 mr-2" />
                           View Analytics
                         </Button>
-                        <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
+                        <Button
+                          size="sm"
+                          className="bg-primary text-white hover:bg-primary/90"
+                          onClick={() => {
+                            toast({
+                              title: 'Enroll candidates',
+                              description: 'Select candidates from your lists to enroll in this sequence',
+                            });
+                            router.push(`/outreach/sequences/${sequence.id}/edit?enroll=true`);
+                          }}
+                        >
                           <Users className="w-4 h-4 mr-2" />
                           Enroll Candidates
                         </Button>

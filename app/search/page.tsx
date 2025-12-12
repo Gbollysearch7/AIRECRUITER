@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { usePagination } from '@/hooks/usePagination';
+import { ExportModal } from '@/components/export/ExportModal';
 
 function SearchResultsContent() {
   const searchParams = useSearchParams();
@@ -69,6 +70,7 @@ function SearchResultsContent() {
   const [customLimit, setCustomLimit] = useState<string>('');
   const [addToListCandidate, setAddToListCandidate] = useState<Candidate | null>(null);
   const [showSaveSearchModal, setShowSaveSearchModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
 
   const { addRecentSearch } = useSavedSearchesStore();
 
@@ -200,7 +202,7 @@ function SearchResultsContent() {
         onAddToSequence={() => handleBulkAction('Add to sequence')}
         onSendEmail={() => handleBulkAction('Send email')}
         onChangeStage={() => handleBulkAction('Change stage')}
-        onExport={() => handleBulkAction('Export')}
+        onExport={() => setShowExportModal(true)}
         onDelete={() => handleBulkAction('Delete')}
       />
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
@@ -260,7 +262,13 @@ function SearchResultsContent() {
                 <CheckSquare className="w-4 h-4 sm:mr-2" />
                 <span className="hidden sm:inline">{selectionMode ? 'Cancel Selection' : 'Select'}</span>
               </Button>
-              <Button variant="outline" size="sm" className="flex-shrink-0 text-xs sm:text-sm">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-shrink-0 text-xs sm:text-sm"
+                onClick={() => setShowExportModal(true)}
+                disabled={candidates.length === 0}
+              >
                 <Download className="w-4 h-4 sm:mr-2" />
                 <span className="hidden sm:inline">Export</span>
               </Button>
@@ -487,6 +495,17 @@ function SearchResultsContent() {
         query={searchQuery}
         filters={advancedFilters}
         resultsCount={candidates.length}
+      />
+
+      {/* Export Modal */}
+      <ExportModal
+        open={showExportModal}
+        onOpenChange={setShowExportModal}
+        candidates={selectedCandidates.size > 0
+          ? candidates.filter(c => selectedCandidates.has(c.id))
+          : candidates
+        }
+        title={`Search Results - ${searchQuery}`}
       />
     </AppLayout>
   );
