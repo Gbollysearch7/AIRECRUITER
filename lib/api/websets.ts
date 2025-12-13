@@ -245,7 +245,10 @@ export class WebsetsAPI {
     });
 
     // Transform WebsetItems to Candidates
-    return this.transformItemsToCandidates(itemsResponse.data);
+    const candidates = this.transformItemsToCandidates(itemsResponse.data);
+
+    // Enforce strict results limit - return exactly the requested count
+    return candidates.slice(0, resultsCount);
   }
 
   /**

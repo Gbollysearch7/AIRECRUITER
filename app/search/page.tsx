@@ -106,10 +106,10 @@ function SearchResultsContent() {
 
   const performSearch = async (searchTerm: string) => {
     setIsSearching(true);
-    setSearchProgress({ completion: 0, found: 0, message: 'Starting search with Exa AI...' });
+    setSearchProgress({ completion: 0, found: 0, message: 'Searching for candidates...' });
 
     try {
-      setSearchProgress({ completion: 25, found: 0, message: 'Querying Exa Websets API...' });
+      setSearchProgress({ completion: 25, found: 0, message: 'Finding matching profiles...' });
 
       const searchFilters: SearchFilters = {
         query: searchTerm,
