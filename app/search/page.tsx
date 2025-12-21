@@ -12,6 +12,7 @@ import {
   CheckSquare,
   Users,
   Search,
+  Table2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CandidateCard } from '@/components/candidates/CandidateCard';
+import { CandidateTableView } from '@/components/candidates/CandidateTableView';
 import { BooleanSearchInput } from '@/components/search/BooleanSearchInput';
 import { CandidateCardSkeleton } from '@/components/candidates/CandidateCardSkeleton';
 import { BulkActionBar } from '@/components/search/BulkActionBar';
@@ -351,22 +353,33 @@ function SearchResultsContent() {
               </div>
 
               {/* View Mode Toggle */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
                 <Button
-                  variant={viewMode === 'grid' ? 'default' : 'outline'}
+                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setViewMode('grid')}
-                  className={viewMode === 'grid' ? 'bg-primary text-white hover:bg-primary/90' : ''}
+                  className={viewMode === 'grid' ? 'bg-primary text-white hover:bg-primary/90' : 'hover:bg-background'}
+                  title="Grid View"
                 >
                   <Grid3x3 className="w-4 h-4" />
                 </Button>
                 <Button
-                  variant={viewMode === 'list' ? 'default' : 'outline'}
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => setViewMode('list')}
-                  className={viewMode === 'list' ? 'bg-primary text-white hover:bg-primary/90' : ''}
+                  className={viewMode === 'list' ? 'bg-primary text-white hover:bg-primary/90' : 'hover:bg-background'}
+                  title="List View"
                 >
                   <List className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'table' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('table')}
+                  className={viewMode === 'table' ? 'bg-primary text-white hover:bg-primary/90' : 'hover:bg-background'}
+                  title="Table View"
+                >
+                  <Table2 className="w-4 h-4" />
                 </Button>
               </div>
             </div>
@@ -412,36 +425,62 @@ function SearchResultsContent() {
               </div>
             )}
 
-            {/* Results Grid */}
+            {/* Results Grid/List/Table */}
             {!isSearching && candidates.length > 0 && (
               <>
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className={
-                    viewMode === 'grid'
-                      ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
-                      : 'space-y-4'
-                  }
-                >
-                  {paginatedCandidates.map((candidate, index) => (
-                    <motion.div
-                      key={candidate.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.03 }}
-                    >
-                      <CandidateCard
-                        candidate={candidate}
-                        onClick={() => handleCandidateClick(candidate)}
-                        selectable={selectionMode}
-                        selected={selectedCandidates.has(candidate.id)}
-                        onSelect={() => toggleSelection(candidate.id)}
-                        onAddToList={() => setAddToListCandidate(candidate)}
-                      />
-                    </motion.div>
-                  ))}
-                </motion.div>
+                {viewMode === 'table' ? (
+                  <CandidateTableView
+                    candidates={paginatedCandidates}
+                    onCandidateClick={handleCandidateClick}
+                    selectable={selectionMode}
+                    selectedCandidates={selectedCandidates}
+                    onSelect={(id, selected) => {
+                      if (selected) {
+                        setSelectedCandidates(new Set([...selectedCandidates, id]));
+                      } else {
+                        const newSet = new Set(selectedCandidates);
+                        newSet.delete(id);
+                        setSelectedCandidates(newSet);
+                      }
+                    }}
+                    onSelectAll={(selected) => {
+                      if (selected) {
+                        setSelectedCandidates(new Set(paginatedCandidates.map(c => c.id)));
+                      } else {
+                        setSelectedCandidates(new Set());
+                      }
+                    }}
+                    onAddToList={setAddToListCandidate}
+                  />
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className={
+                      viewMode === 'grid'
+                        ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
+                        : 'space-y-4'
+                    }
+                  >
+                    {paginatedCandidates.map((candidate, index) => (
+                      <motion.div
+                        key={candidate.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.03 }}
+                      >
+                        <CandidateCard
+                          candidate={candidate}
+                          onClick={() => handleCandidateClick(candidate)}
+                          selectable={selectionMode}
+                          selected={selectedCandidates.has(candidate.id)}
+                          onSelect={() => toggleSelection(candidate.id)}
+                          onAddToList={() => setAddToListCandidate(candidate)}
+                        />
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                )}
 
                 {/* Pagination */}
                 {totalPages > 1 && (

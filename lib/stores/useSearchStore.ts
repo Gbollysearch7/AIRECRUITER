@@ -15,7 +15,7 @@ interface SearchState {
   isSearching: boolean;
   searchProgress: SearchProgress | null;
   websetId: string | null;
-  viewMode: 'grid' | 'list' | 'kanban';
+  viewMode: 'grid' | 'list' | 'table';
   savedSearches: SavedSearch[];
   setQuery: (query: string) => void;
   setCandidates: (candidates: Candidate[]) => void;
@@ -24,7 +24,7 @@ interface SearchState {
   setIsSearching: (isSearching: boolean) => void;
   setSearchProgress: (progress: SearchProgress | null) => void;
   setWebsetId: (websetId: string | null) => void;
-  setViewMode: (mode: 'grid' | 'list' | 'kanban') => void;
+  setViewMode: (mode: 'grid' | 'list' | 'table') => void;
   addSavedSearch: (search: SavedSearch) => void;
   removeSavedSearch: (id: string) => void;
 }
