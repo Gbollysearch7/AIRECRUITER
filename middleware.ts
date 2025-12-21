@@ -1,8 +1,14 @@
-import { type NextRequest } from 'next/server';
-import { updateSession } from '@/lib/supabase/middleware';
+import { NextResponse, type NextRequest } from 'next/server';
+
+// Auth disabled for testing - uncomment updateSession import to re-enable
+// import { updateSession } from '@/lib/supabase/middleware';
 
 export async function middleware(request: NextRequest) {
-  return await updateSession(request);
+  // Auth disabled for testing - just pass through all requests
+  return NextResponse.next();
+
+  // Uncomment below to re-enable auth:
+  // return await updateSession(request);
 }
 
 export const config = {
