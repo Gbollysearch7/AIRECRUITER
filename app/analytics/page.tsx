@@ -17,6 +17,8 @@ import {
   BarChart3,
   PieChart as PieChartIcon,
   Activity,
+  Inbox,
+  Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -35,7 +37,6 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockCampaigns, mockEmailTemplates, mockEmailSequences, mockCandidates } from '@/lib/data/mockData';
 import {
   EmailActivityChart,
   PipelineFunnelChart,
@@ -47,16 +48,49 @@ import {
   generateWeeklyTrend,
 } from '@/components/analytics/AnalyticsCharts';
 import { PIPELINE_STAGE_LABELS, PipelineStage } from '@/lib/types/outreach';
+import { useRouter } from 'next/navigation';
+
+// Types for analytics data
+interface Campaign {
+  id: string;
+  name: string;
+  analytics: {
+    sent: number;
+    opened: number;
+    clicked: number;
+    replied: number;
+  };
+}
+
+interface EmailTemplate {
+  id: string;
+  name: string;
+  openRate: number;
+  responseRate: number;
+  usageCount: number;
+}
+
+interface EmailSequence {
+  id: string;
+  name: string;
+  steps: unknown[];
+  enrolledCount: number;
+  completedCount: number;
+  openRate: number;
+  responseRate: number;
+}
 
 export default function AnalyticsPage() {
+  const router = useRouter();
   const [timeRange, setTimeRange] = useState('30d');
   const [activeTab, setActiveTab] = useState('overview');
 
-  // Calculate aggregate metrics
-  const campaigns = mockCampaigns;
-  const templates = mockEmailTemplates;
-  const sequences = mockEmailSequences;
+  // Real data will come from stores/API - starting with empty arrays
+  const campaigns: Campaign[] = [];
+  const templates: EmailTemplate[] = [];
+  const sequences: EmailSequence[] = [];
 
+  // Calculate aggregate metrics from real data
   const totalEmails = campaigns.reduce((sum, c) => sum + c.analytics.sent, 0);
   const totalOpened = campaigns.reduce((sum, c) => sum + c.analytics.opened, 0);
   const totalClicked = campaigns.reduce((sum, c) => sum + c.analytics.clicked, 0);
@@ -66,37 +100,36 @@ export default function AnalyticsPage() {
   const avgClickRate = totalEmails > 0 ? (totalClicked / totalEmails * 100).toFixed(1) : '0.0';
   const avgResponseRate = totalEmails > 0 ? (totalReplied / totalEmails * 100).toFixed(1) : '0.0';
 
-  // Generate chart data
+  // Check if we have any data
+  const hasData = campaigns.length > 0 || templates.length > 0 || sequences.length > 0;
+
+  // Generate chart data only if we have real data
   const timeSeriesData = useMemo(() => {
+    if (!hasData) return [];
     const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : timeRange === '90d' ? 90 : 365;
     return generateTimeSeriesData(days);
-  }, [timeRange]);
+  }, [timeRange, hasData]);
 
-  const dayOfWeekData = useMemo(() => generateDayOfWeekData(), []);
-  const weeklyTrend = useMemo(() => generateWeeklyTrend(), []);
+  const dayOfWeekData = useMemo(() => hasData ? generateDayOfWeekData() : [], [hasData]);
+  const weeklyTrend = useMemo(() => hasData ? generateWeeklyTrend() : [], [hasData]);
 
-  // Pipeline data for funnel chart
+  // Pipeline data - will be populated from real pipeline data
   const pipelineData = useMemo(() => {
+    // Empty pipeline until real data is available
     const stages: { stage: string; count: number; fill: string }[] = [
-      { stage: 'Sourced', count: 150, fill: '#3b82f6' },
-      { stage: 'Contacted', count: 120, fill: '#8b5cf6' },
-      { stage: 'Responded', count: 45, fill: '#22c55e' },
-      { stage: 'Screening', count: 32, fill: '#f97316' },
-      { stage: 'Interview', count: 18, fill: '#ec4899' },
-      { stage: 'Offer', count: 8, fill: '#06b6d4' },
-      { stage: 'Hired', count: 5, fill: '#10b981' },
+      { stage: 'Sourced', count: 0, fill: '#3b82f6' },
+      { stage: 'Contacted', count: 0, fill: '#8b5cf6' },
+      { stage: 'Responded', count: 0, fill: '#22c55e' },
+      { stage: 'Screening', count: 0, fill: '#f97316' },
+      { stage: 'Interview', count: 0, fill: '#ec4899' },
+      { stage: 'Offer', count: 0, fill: '#06b6d4' },
+      { stage: 'Hired', count: 0, fill: '#10b981' },
     ];
     return stages;
   }, []);
 
-  // Source distribution data
-  const sourceData = useMemo(() => [
-    { name: 'LinkedIn', value: 45 },
-    { name: 'GitHub', value: 25 },
-    { name: 'Referrals', value: 15 },
-    { name: 'Job Boards', value: 10 },
-    { name: 'Direct', value: 5 },
-  ], []);
+  // Source distribution data - will be populated from real data
+  const sourceData = useMemo(() => [], []);
 
   const getTrend = (current: number, benchmark: number) => {
     const diff = current - benchmark;
@@ -256,244 +289,329 @@ export default function AnalyticsPage() {
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-6">
-            {/* Email Activity Chart */}
-            <Card className="p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Email Activity Over Time</h3>
-                <Badge variant="secondary" className="text-xs">
-                  {timeRange === '7d' ? 'Last 7 days' : timeRange === '30d' ? 'Last 30 days' : timeRange === '90d' ? 'Last 90 days' : 'Last year'}
-                </Badge>
-              </div>
-              <EmailActivityChart data={timeSeriesData} />
-            </Card>
-
-            {/* Two Column Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Source Distribution */}
-              <Card className="p-4 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold">Candidate Sources</h3>
-                  <PieChartIcon className="w-5 h-5 text-muted-foreground" />
+            {!hasData ? (
+              <Card className="p-8 sm:p-12 text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                  <Activity className="w-8 h-8 text-primary" />
                 </div>
-                <SourceDistributionChart data={sourceData} />
-              </Card>
-
-              {/* Best Days to Send */}
-              <Card className="p-4 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold">Response by Day of Week</h3>
-                  <Calendar className="w-5 h-5 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">No Analytics Data Yet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Start creating campaigns and sending outreach to see your analytics data here.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <Button onClick={() => router.push('/outreach/campaigns')} className="w-full sm:w-auto">
+                    <Send className="w-4 h-4 mr-2" />
+                    Create Campaign
+                  </Button>
+                  <Button variant="outline" onClick={() => router.push('/search')} className="w-full sm:w-auto">
+                    Find Candidates
+                  </Button>
                 </div>
-                <DayOfWeekChart data={dayOfWeekData} />
               </Card>
-            </div>
+            ) : (
+              <>
+                {/* Email Activity Chart */}
+                <Card className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold">Email Activity Over Time</h3>
+                    <Badge variant="secondary" className="text-xs">
+                      {timeRange === '7d' ? 'Last 7 days' : timeRange === '30d' ? 'Last 30 days' : timeRange === '90d' ? 'Last 90 days' : 'Last year'}
+                    </Badge>
+                  </div>
+                  <EmailActivityChart data={timeSeriesData} />
+                </Card>
+
+                {/* Two Column Charts */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Source Distribution */}
+                  <Card className="p-4 sm:p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold">Candidate Sources</h3>
+                      <PieChartIcon className="w-5 h-5 text-muted-foreground" />
+                    </div>
+                    <SourceDistributionChart data={sourceData} />
+                  </Card>
+
+                  {/* Best Days to Send */}
+                  <Card className="p-4 sm:p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold">Response by Day of Week</h3>
+                      <Calendar className="w-5 h-5 text-muted-foreground" />
+                    </div>
+                    <DayOfWeekChart data={dayOfWeekData} />
+                  </Card>
+                </div>
+              </>
+            )}
           </TabsContent>
 
           {/* Outreach Tab */}
           <TabsContent value="outreach" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Campaign Performance */}
-              <Card className="p-4 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold">Campaign Performance</h3>
-                  <Button variant="outline" size="sm">
-                    <BarChart3 className="w-4 h-4 mr-2" />
-                    View Details
+            {campaigns.length === 0 && templates.length === 0 && sequences.length === 0 ? (
+              <Card className="p-8 sm:p-12 text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                  <Mail className="w-8 h-8 text-primary" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">No Outreach Data Yet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Create campaigns, templates, and sequences to track your outreach performance.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <Button onClick={() => router.push('/outreach/campaigns')} className="w-full sm:w-auto">
+                    <Send className="w-4 h-4 mr-2" />
+                    Create Campaign
+                  </Button>
+                  <Button variant="outline" onClick={() => router.push('/outreach/templates')} className="w-full sm:w-auto">
+                    Create Template
                   </Button>
                 </div>
-                <div className="space-y-4">
-                  {campaigns.map((campaign) => {
-                    const openRate = campaign.analytics.sent > 0
-                      ? (campaign.analytics.opened / campaign.analytics.sent * 100).toFixed(1)
-                      : '0.0';
-                    const responseRate = campaign.analytics.sent > 0
-                      ? (campaign.analytics.replied / campaign.analytics.sent * 100).toFixed(1)
-                      : '0.0';
-
-                    return (
-                      <div key={campaign.id} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium">{campaign.name}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {campaign.analytics.sent} sent
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">Open Rate</span>
-                            <span className="font-medium">{openRate}%</span>
-                          </div>
-                          <div className="w-full bg-muted rounded-full h-2">
-                            <div
-                              className="bg-green-500 h-2 rounded-full transition-all"
-                              style={{ width: `${openRate}%` }}
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">Response Rate</span>
-                            <span className="font-medium">{responseRate}%</span>
-                          </div>
-                          <div className="w-full bg-muted rounded-full h-2">
-                            <div
-                              className="bg-orange-500 h-2 rounded-full transition-all"
-                              style={{ width: `${responseRate}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
               </Card>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Campaign Performance */}
+                  <Card className="p-4 sm:p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold">Campaign Performance</h3>
+                      <Button variant="outline" size="sm" onClick={() => router.push('/outreach/campaigns')}>
+                        <BarChart3 className="w-4 h-4 mr-2" />
+                        View Details
+                      </Button>
+                    </div>
+                    {campaigns.length > 0 ? (
+                      <div className="space-y-4">
+                        {campaigns.map((campaign) => {
+                          const openRate = campaign.analytics.sent > 0
+                            ? (campaign.analytics.opened / campaign.analytics.sent * 100).toFixed(1)
+                            : '0.0';
+                          const responseRate = campaign.analytics.sent > 0
+                            ? (campaign.analytics.replied / campaign.analytics.sent * 100).toFixed(1)
+                            : '0.0';
 
-              {/* Template Performance */}
-              <Card className="p-4 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold">Top Performing Templates</h3>
-                  <Button variant="outline" size="sm">
-                    View All
-                  </Button>
-                </div>
-                <div className="space-y-4">
-                  {templates.sort((a, b) => b.responseRate - a.responseRate).map((template) => (
-                    <div key={template.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                      <div className="flex-1">
-                        <p className="font-medium text-sm mb-1">{template.name}</p>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Eye className="w-3 h-3" />
-                            {template.openRate}%
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Reply className="w-3 h-3" />
-                            {template.responseRate}%
-                          </span>
-                          <span>{template.usageCount} uses</span>
-                        </div>
+                          return (
+                            <div key={campaign.id} className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium">{campaign.name}</span>
+                                <span className="text-sm text-muted-foreground">
+                                  {campaign.analytics.sent} sent
+                                </span>
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-muted-foreground">Open Rate</span>
+                                  <span className="font-medium">{openRate}%</span>
+                                </div>
+                                <div className="w-full bg-muted rounded-full h-2">
+                                  <div
+                                    className="bg-green-500 h-2 rounded-full transition-all"
+                                    style={{ width: `${openRate}%` }}
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-muted-foreground">Response Rate</span>
+                                  <span className="font-medium">{responseRate}%</span>
+                                </div>
+                                <div className="w-full bg-muted rounded-full h-2">
+                                  <div
+                                    className="bg-orange-500 h-2 rounded-full transition-all"
+                                    style={{ width: `${responseRate}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <div className="text-right">
-                        <Badge variant={template.responseRate >= 25 ? 'default' : 'secondary'}>
-                          {template.responseRate >= 25 ? 'Excellent' : 'Good'}
-                        </Badge>
+                    ) : (
+                      <div className="text-center py-6 text-muted-foreground">
+                        <p className="text-sm">No campaigns yet</p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </div>
+                    )}
+                  </Card>
 
-            {/* Sequence Performance */}
-            <Card className="p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Sequence Performance</h3>
-                <Button variant="outline" size="sm">
-                  View All Sequences
-                </Button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {sequences.map((sequence) => (
-                  <div key={sequence.id} className="space-y-4 p-4 bg-muted/30 rounded-lg">
-                    <div>
-                      <p className="font-medium mb-1">{sequence.name}</p>
-                      <p className="text-sm text-muted-foreground">{sequence.steps.length} steps</p>
+                  {/* Template Performance */}
+                  <Card className="p-4 sm:p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold">Top Performing Templates</h3>
+                      <Button variant="outline" size="sm" onClick={() => router.push('/outreach/templates')}>
+                        View All
+                      </Button>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-2xl font-bold">{sequence.enrolledCount}</p>
-                        <p className="text-xs text-muted-foreground">Enrolled</p>
+                    {templates.length > 0 ? (
+                      <div className="space-y-4">
+                        {templates.sort((a, b) => b.responseRate - a.responseRate).map((template) => (
+                          <div key={template.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                            <div className="flex-1">
+                              <p className="font-medium text-sm mb-1">{template.name}</p>
+                              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <Eye className="w-3 h-3" />
+                                  {template.openRate}%
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <Reply className="w-3 h-3" />
+                                  {template.responseRate}%
+                                </span>
+                                <span>{template.usageCount} uses</span>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <Badge variant={template.responseRate >= 25 ? 'default' : 'secondary'}>
+                                {template.responseRate >= 25 ? 'Excellent' : 'Good'}
+                              </Badge>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold">{sequence.completedCount}</p>
-                        <p className="text-xs text-muted-foreground">Completed</p>
+                    ) : (
+                      <div className="text-center py-6 text-muted-foreground">
+                        <p className="text-sm">No templates yet</p>
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold">{sequence.openRate}%</p>
-                        <p className="text-xs text-muted-foreground">Open Rate</p>
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold">{sequence.responseRate}%</p>
-                        <p className="text-xs text-muted-foreground">Response</p>
-                      </div>
-                    </div>
+                    )}
+                  </Card>
+                </div>
+
+                {/* Sequence Performance */}
+                <Card className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold">Sequence Performance</h3>
+                    <Button variant="outline" size="sm" onClick={() => router.push('/outreach/sequences')}>
+                      View All Sequences
+                    </Button>
                   </div>
-                ))}
-              </div>
-            </Card>
+                  {sequences.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      {sequences.map((sequence) => (
+                        <div key={sequence.id} className="space-y-4 p-4 bg-muted/30 rounded-lg">
+                          <div>
+                            <p className="font-medium mb-1">{sequence.name}</p>
+                            <p className="text-sm text-muted-foreground">{sequence.steps.length} steps</p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <p className="text-2xl font-bold">{sequence.enrolledCount}</p>
+                              <p className="text-xs text-muted-foreground">Enrolled</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold">{sequence.completedCount}</p>
+                              <p className="text-xs text-muted-foreground">Completed</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold">{sequence.openRate}%</p>
+                              <p className="text-xs text-muted-foreground">Open Rate</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold">{sequence.responseRate}%</p>
+                              <p className="text-xs text-muted-foreground">Response</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <p className="text-sm">No sequences yet</p>
+                    </div>
+                  )}
+                </Card>
+              </>
+            )}
           </TabsContent>
 
           {/* Pipeline Tab */}
           <TabsContent value="pipeline" className="space-y-6">
-            {/* Pipeline Funnel */}
-            <Card className="p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Pipeline Conversion Funnel</h3>
-                <Badge variant="secondary">Live Data</Badge>
-              </div>
-              <PipelineFunnelChart data={pipelineData} />
-            </Card>
+            {pipelineData.every(item => item.count === 0) ? (
+              <Card className="p-8 sm:p-12 text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                  <Users className="w-8 h-8 text-primary" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">No Pipeline Data Yet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Add candidates to your pipeline to see conversion funnel analytics here.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <Button onClick={() => router.push('/pipeline')} className="w-full sm:w-auto">
+                    <Target className="w-4 h-4 mr-2" />
+                    View Pipeline
+                  </Button>
+                  <Button variant="outline" onClick={() => router.push('/search')} className="w-full sm:w-auto">
+                    Find Candidates
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <>
+                {/* Pipeline Funnel */}
+                <Card className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold">Pipeline Conversion Funnel</h3>
+                    <Badge variant="secondary">Live Data</Badge>
+                  </div>
+                  <PipelineFunnelChart data={pipelineData} />
+                </Card>
 
-            {/* Pipeline Stage Breakdown */}
-            <Card className="p-4 sm:p-6">
-              <h3 className="text-lg font-semibold mb-6">Stage Breakdown</h3>
-              <div className="space-y-3">
-                {pipelineData.map((item, idx) => {
-                  const rate = ((item.count / pipelineData[0].count) * 100).toFixed(1);
-                  return (
-                    <div key={item.stage} className="relative">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium">{item.stage}</span>
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm text-muted-foreground">{item.count} candidates</span>
-                          <span className="text-sm font-semibold">{rate}%</span>
+                {/* Pipeline Stage Breakdown */}
+                <Card className="p-4 sm:p-6">
+                  <h3 className="text-lg font-semibold mb-6">Stage Breakdown</h3>
+                  <div className="space-y-3">
+                    {pipelineData.map((item) => {
+                      const rate = pipelineData[0].count > 0
+                        ? ((item.count / pipelineData[0].count) * 100).toFixed(1)
+                        : '0.0';
+                      return (
+                        <div key={item.stage} className="relative">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium">{item.stage}</span>
+                            <div className="flex items-center gap-4">
+                              <span className="text-sm text-muted-foreground">{item.count} candidates</span>
+                              <span className="text-sm font-semibold">{rate}%</span>
+                            </div>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-8 overflow-hidden">
+                            <div
+                              className="h-8 rounded-full flex items-center justify-end px-3 text-white text-sm font-medium transition-all"
+                              style={{
+                                width: `${rate}%`,
+                                backgroundColor: item.fill,
+                                minWidth: item.count > 0 ? '60px' : '0',
+                              }}
+                            >
+                              {parseFloat(rate) > 10 ? `${rate}%` : ''}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-8 overflow-hidden">
-                        <div
-                          className="h-8 rounded-full flex items-center justify-end px-3 text-white text-sm font-medium transition-all"
-                          style={{
-                            width: `${rate}%`,
-                            backgroundColor: item.fill,
-                            minWidth: item.count > 0 ? '60px' : '0',
-                          }}
-                        >
-                          {parseFloat(rate) > 10 ? `${rate}%` : ''}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+                      );
+                    })}
+                  </div>
+                </Card>
 
-            {/* Conversion Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="p-4">
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-blue-600">80%</p>
-                  <p className="text-xs text-muted-foreground mt-1">Sourced → Contacted</p>
+                {/* Conversion Metrics - calculated from real data */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    { from: 'Sourced', to: 'Contacted', color: 'text-blue-600' },
+                    { from: 'Contacted', to: 'Responded', color: 'text-purple-600' },
+                    { from: 'Responded', to: 'Interview', color: 'text-orange-600' },
+                    { from: 'Offer', to: 'Hired', color: 'text-green-600' },
+                  ].map(({ from, to, color }) => {
+                    const fromStage = pipelineData.find(p => p.stage === from);
+                    const toStage = pipelineData.find(p => p.stage === to);
+                    const rate = fromStage && fromStage.count > 0 && toStage
+                      ? ((toStage.count / fromStage.count) * 100).toFixed(1)
+                      : '0.0';
+                    return (
+                      <Card key={`${from}-${to}`} className="p-4">
+                        <div className="text-center">
+                          <p className={`text-3xl font-bold ${color}`}>{rate}%</p>
+                          <p className="text-xs text-muted-foreground mt-1">{from} → {to}</p>
+                        </div>
+                      </Card>
+                    );
+                  })}
                 </div>
-              </Card>
-              <Card className="p-4">
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-purple-600">37.5%</p>
-                  <p className="text-xs text-muted-foreground mt-1">Contacted → Responded</p>
-                </div>
-              </Card>
-              <Card className="p-4">
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-orange-600">56.3%</p>
-                  <p className="text-xs text-muted-foreground mt-1">Responded → Interview</p>
-                </div>
-              </Card>
-              <Card className="p-4">
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-green-600">62.5%</p>
-                  <p className="text-xs text-muted-foreground mt-1">Offer → Hired</p>
-                </div>
-              </Card>
-            </div>
+              </>
+            )}
           </TabsContent>
         </Tabs>
       </div>

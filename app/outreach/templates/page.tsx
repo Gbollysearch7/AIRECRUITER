@@ -27,11 +27,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockEmailTemplates } from '@/lib/data/mockData';
-import { TEMPLATE_CATEGORY_LABELS, TemplateCategory } from '@/lib/types/outreach';
+import { TEMPLATE_CATEGORY_LABELS, TemplateCategory, EmailTemplate } from '@/lib/types/outreach';
 
 export default function TemplatesPage() {
-  const [templates] = useState(mockEmailTemplates);
+  // Templates will be populated from store/API - starting empty
+  const [templates] = useState<EmailTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const getCategoryColor = (category: TemplateCategory) => {
@@ -106,9 +106,9 @@ export default function TemplatesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {(
-                    templates.reduce((sum, t) => sum + t.openRate, 0) / templates.length
-                  ).toFixed(1)}
+                  {templates.length > 0
+                    ? (templates.reduce((sum, t) => sum + t.openRate, 0) / templates.length).toFixed(1)
+                    : '0.0'}
                   %
                 </p>
                 <p className="text-sm text-muted-foreground">Avg Open Rate</p>
@@ -123,9 +123,9 @@ export default function TemplatesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {(
-                    templates.reduce((sum, t) => sum + t.responseRate, 0) / templates.length
-                  ).toFixed(1)}
+                  {templates.length > 0
+                    ? (templates.reduce((sum, t) => sum + t.responseRate, 0) / templates.length).toFixed(1)
+                    : '0.0'}
                   %
                 </p>
                 <p className="text-sm text-muted-foreground">Avg Response Rate</p>

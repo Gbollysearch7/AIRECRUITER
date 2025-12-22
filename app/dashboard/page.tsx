@@ -39,10 +39,11 @@ export default function DashboardPage() {
     }
   };
 
-  const recentSearches = [
+  // Example search suggestions for new users
+  const searchSuggestions = [
     'Senior React developers in San Francisco',
-    'AI/ML engineers from FAANG companies',
-    'Product designers with B2B SaaS experience',
+    'AI/ML engineers with startup experience',
+    'Product designers with B2B SaaS background',
   ];
 
   // Key outcome stats from pitch deck
@@ -81,41 +82,19 @@ export default function DashboardPage() {
     },
   ];
 
-  const recentCandidates = [
-    {
-      id: '1',
-      name: 'Sarah Johnson',
-      title: 'Senior React Developer',
-      company: 'TechCorp',
-      matchScore: 95,
-      status: 'new',
-      semanticMatch: true,
-    },
-    {
-      id: '2',
-      name: 'Michael Chen',
-      title: 'Full Stack Engineer',
-      company: 'StartupXYZ',
-      matchScore: 88,
-      status: 'contacted',
-      semanticMatch: true,
-    },
-    {
-      id: '3',
-      name: 'Emily Rodriguez',
-      title: 'Frontend Developer',
-      company: 'DesignHub',
-      matchScore: 82,
-      status: 'interviewing',
-      semanticMatch: false,
-    },
-  ];
+  // Candidates will be populated from search results and lists
+  const recentCandidates: Array<{
+    id: string;
+    name: string;
+    title: string;
+    company: string;
+    matchScore: number;
+    status: string;
+    semanticMatch: boolean;
+  }> = [];
 
-  const activeAgents = [
-    { name: 'React Developers', found: 47, status: 'active' },
-    { name: 'AI/ML Engineers', found: 32, status: 'active' },
-    { name: 'Product Designers', found: 28, status: 'paused' },
-  ];
+  // Agents will be populated when user creates them
+  const activeAgents: Array<{ name: string; found: number; status: string }> = [];
 
   return (
     <AppLayout>
@@ -201,11 +180,11 @@ export default function DashboardPage() {
               </Button>
             </div>
 
-            {/* Recent Searches */}
+            {/* Search Suggestions */}
             <div className="mt-4 sm:mt-6 space-y-2">
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">Recent searches:</p>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground">Try these searches:</p>
               <div className="flex flex-wrap gap-2">
-                {recentSearches.map((search, idx) => (
+                {searchSuggestions.map((search, idx) => (
                   <Button
                     key={idx}
                     variant="outline"
@@ -216,7 +195,7 @@ export default function DashboardPage() {
                     }}
                     className="text-[10px] sm:text-xs h-7 sm:h-8"
                   >
-                    <Clock className="w-3 h-3 mr-1 hidden sm:inline" />
+                    <Sparkles className="w-3 h-3 mr-1 hidden sm:inline text-primary" />
                     <span className="truncate max-w-[150px] sm:max-w-none">{search}</span>
                   </Button>
                 ))}
@@ -244,61 +223,77 @@ export default function DashboardPage() {
                   <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 ml-1 sm:ml-2" />
                 </Button>
               </div>
-              <div className="divide-y divide-border">
-                {recentCandidates.map((candidate, idx) => (
-                  <motion.div
-                    key={candidate.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3 + idx * 0.1 }}
-                    className="p-4 sm:p-6 hover:bg-accent/5 transition-colors cursor-pointer"
-                    onClick={() => router.push(`/candidates/${candidate.id}`)}
-                  >
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <Avatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0">
-                        <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm sm:text-base">
-                          {candidate.name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2 sm:gap-4 mb-1">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                              <h4 className="font-semibold text-sm sm:text-base truncate">{candidate.name}</h4>
-                              {candidate.semanticMatch && (
-                                <Badge variant="secondary" className="text-[10px] sm:text-xs bg-primary/10 text-primary hidden sm:flex">
-                                  <Brain className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
-                                  Semantic
-                                </Badge>
-                              )}
+              {recentCandidates.length > 0 ? (
+                <div className="divide-y divide-border">
+                  {recentCandidates.map((candidate, idx) => (
+                    <motion.div
+                      key={candidate.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.3 + idx * 0.1 }}
+                      className="p-4 sm:p-6 hover:bg-accent/5 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/candidates/${candidate.id}`)}
+                    >
+                      <div className="flex items-start gap-3 sm:gap-4">
+                        <Avatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0">
+                          <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm sm:text-base">
+                            {candidate.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2 sm:gap-4 mb-1">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                                <h4 className="font-semibold text-sm sm:text-base truncate">{candidate.name}</h4>
+                                {candidate.semanticMatch && (
+                                  <Badge variant="secondary" className="text-[10px] sm:text-xs bg-primary/10 text-primary hidden sm:flex">
+                                    <Brain className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+                                    Semantic
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                                {candidate.title} at {candidate.company}
+                              </p>
                             </div>
-                            <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                              {candidate.title} at {candidate.company}
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="text-lg sm:text-2xl font-bold text-primary">
-                              {candidate.matchScore}%
+                            <div className="text-right shrink-0">
+                              <div className="text-lg sm:text-2xl font-bold text-primary">
+                                {candidate.matchScore}%
+                              </div>
+                              <p className="text-[10px] sm:text-xs text-muted-foreground">match</p>
                             </div>
-                            <p className="text-[10px] sm:text-xs text-muted-foreground">match</p>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 mt-2 sm:mt-3">
-                          <Badge variant="secondary" className="text-[10px] sm:text-xs">
-                            {candidate.status}
-                          </Badge>
-                          <Button size="sm" variant="outline" className="text-xs h-7 sm:h-8 hidden sm:flex">
-                            View Profile
-                          </Button>
+                          <div className="flex items-center gap-2 mt-2 sm:mt-3">
+                            <Badge variant="secondary" className="text-[10px] sm:text-xs">
+                              {candidate.status}
+                            </Badge>
+                            <Button size="sm" variant="outline" className="text-xs h-7 sm:h-8 hidden sm:flex">
+                              View Profile
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-8 text-center">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                    <Users className="w-6 h-6 text-primary" />
+                  </div>
+                  <h4 className="font-semibold mb-2">No candidates yet</h4>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Search for candidates to see your top matches here
+                  </p>
+                  <Button onClick={() => router.push('/search')} className="bg-primary text-white">
+                    <Search className="w-4 h-4 mr-2" />
+                    Start Searching
+                  </Button>
+                </div>
+              )}
             </Card>
           </div>
 
@@ -372,28 +367,45 @@ export default function DashboardPage() {
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
-              <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
-                {activeAgents.map((agent, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between hover:bg-accent/5 p-2 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-2 h-2 rounded-full ${
-                          agent.status === 'active'
-                            ? 'bg-green-500 animate-pulse'
-                            : 'bg-yellow-500'
-                        }`}
-                      />
-                      <span className="text-xs sm:text-sm font-medium">{agent.name}</span>
+              {activeAgents.length > 0 ? (
+                <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
+                  {activeAgents.map((agent, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between hover:bg-accent/5 p-2 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-2 h-2 rounded-full ${
+                            agent.status === 'active'
+                              ? 'bg-green-500 animate-pulse'
+                              : 'bg-yellow-500'
+                          }`}
+                        />
+                        <span className="text-xs sm:text-sm font-medium">{agent.name}</span>
+                      </div>
+                      <span className="text-[10px] sm:text-xs text-muted-foreground">
+                        {agent.found} found
+                      </span>
                     </div>
-                    <span className="text-[10px] sm:text-xs text-muted-foreground">
-                      {agent.found} found
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 text-center">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    No active agents yet
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push('/agents')}
+                    className="text-xs"
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    Create Agent
+                  </Button>
+                </div>
+              )}
               <div className="p-3 sm:p-4 border-t border-border">
                 <Button
                   variant="outline"

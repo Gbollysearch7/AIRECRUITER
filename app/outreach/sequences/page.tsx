@@ -123,9 +123,9 @@ export default function SequencesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {(
-                    sequences.reduce((sum, seq) => sum + seq.responseRate, 0) / sequences.length
-                  ).toFixed(1)}
+                  {sequences.length > 0
+                    ? (sequences.reduce((sum, seq) => sum + seq.responseRate, 0) / sequences.length).toFixed(1)
+                    : '0.0'}
                   %
                 </p>
                 <p className="text-sm text-muted-foreground">Avg Response Rate</p>

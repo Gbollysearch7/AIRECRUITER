@@ -26,7 +26,6 @@ import {
 } from '@/components/ui/select';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { KanbanBoard } from '@/components/pipeline/KanbanBoard';
-import { mockCandidates } from '@/lib/data/mockData';
 import { PipelineStage, PIPELINE_STAGE_LABELS } from '@/lib/types/outreach';
 import { Candidate } from '@/lib/types/candidate';
 import { useToast } from '@/hooks/use-toast';
@@ -34,7 +33,8 @@ import { useToast } from '@/hooks/use-toast';
 export default function PipelinePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [candidates, setCandidates] = useState(mockCandidates);
+  // Pipeline candidates will come from store/API - starting empty
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStage, setFilterStage] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
@@ -216,80 +216,104 @@ export default function PipelinePage() {
           </div>
         </div>
 
-        {/* Kanban Board */}
-        {viewMode === 'kanban' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <KanbanBoard
-              candidates={filteredCandidates}
-              onCandidateClick={handleCandidateClick}
-              onStageChange={handleStageChange}
-            />
-          </motion.div>
-        )}
+        {/* Empty State */}
+        {candidates.length === 0 ? (
+          <Card className="p-8 sm:p-12 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+              <Kanban className="w-8 h-8 text-primary" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2">No Candidates in Pipeline</h3>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Add candidates from your search results to start tracking them through your hiring stages.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button onClick={() => router.push('/search')} className="w-full sm:w-auto">
+                <Search className="w-4 h-4 mr-2" />
+                Search Candidates
+              </Button>
+              <Button variant="outline" onClick={() => router.push('/candidates')} className="w-full sm:w-auto">
+                View All Candidates
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <>
+            {/* Kanban Board */}
+            {viewMode === 'kanban' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <KanbanBoard
+                  candidates={filteredCandidates}
+                  onCandidateClick={handleCandidateClick}
+                  onStageChange={handleStageChange}
+                />
+              </motion.div>
+            )}
 
-        {/* List View */}
-        {viewMode === 'list' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="text-left p-4 font-medium text-sm">Candidate</th>
-                      <th className="text-left p-4 font-medium text-sm">Title</th>
-                      <th className="text-left p-4 font-medium text-sm">Company</th>
-                      <th className="text-left p-4 font-medium text-sm">Stage</th>
-                      <th className="text-left p-4 font-medium text-sm">Match</th>
-                      <th className="text-left p-4 font-medium text-sm">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCandidates.map((candidate) => (
-                      <tr
-                        key={candidate.id}
-                        className="border-b hover:bg-muted/30 cursor-pointer"
-                        onClick={() => handleCandidateClick(candidate)}
-                      >
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
-                              {candidate.name.charAt(0)}
-                            </div>
-                            <span className="font-medium">{candidate.name}</span>
-                          </div>
-                        </td>
-                        <td className="p-4 text-sm text-muted-foreground">
-                          {candidate.title}
-                        </td>
-                        <td className="p-4 text-sm text-muted-foreground">
-                          {candidate.company}
-                        </td>
-                        <td className="p-4">
-                          <Badge variant="outline" className="text-xs">
-                            {PIPELINE_STAGE_LABELS[candidate.pipelineStage || 'sourced']}
-                          </Badge>
-                        </td>
-                        <td className="p-4">
-                          <span className="text-sm font-medium">{candidate.matchScore}%</span>
-                        </td>
-                        <td className="p-4">
-                          <Button variant="ghost" size="sm">
-                            View
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          </motion.div>
+            {/* List View */}
+            {viewMode === 'list' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b bg-muted/50">
+                          <th className="text-left p-4 font-medium text-sm">Candidate</th>
+                          <th className="text-left p-4 font-medium text-sm">Title</th>
+                          <th className="text-left p-4 font-medium text-sm">Company</th>
+                          <th className="text-left p-4 font-medium text-sm">Stage</th>
+                          <th className="text-left p-4 font-medium text-sm">Match</th>
+                          <th className="text-left p-4 font-medium text-sm">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCandidates.map((candidate) => (
+                          <tr
+                            key={candidate.id}
+                            className="border-b hover:bg-muted/30 cursor-pointer"
+                            onClick={() => handleCandidateClick(candidate)}
+                          >
+                            <td className="p-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">
+                                  {candidate.name.charAt(0)}
+                                </div>
+                                <span className="font-medium">{candidate.name}</span>
+                              </div>
+                            </td>
+                            <td className="p-4 text-sm text-muted-foreground">
+                              {candidate.title}
+                            </td>
+                            <td className="p-4 text-sm text-muted-foreground">
+                              {candidate.company}
+                            </td>
+                            <td className="p-4">
+                              <Badge variant="outline" className="text-xs">
+                                {PIPELINE_STAGE_LABELS[candidate.pipelineStage || 'sourced']}
+                              </Badge>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-sm font-medium">{candidate.matchScore}%</span>
+                            </td>
+                            <td className="p-4">
+                              <Button variant="ghost" size="sm">
+                                View
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </motion.div>
+            )}
+          </>
         )}
       </div>
     </AppLayout>

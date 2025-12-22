@@ -31,11 +31,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockCampaigns } from '@/lib/data/mockData';
-import { CampaignStatus } from '@/lib/types/outreach';
+import { Campaign, CampaignStatus } from '@/lib/types/outreach';
 
 export default function CampaignsPage() {
-  const [campaigns] = useState(mockCampaigns);
+  // Campaigns will be populated from store/API - starting empty
+  const [campaigns] = useState<Campaign[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const getStatusConfig = (status: CampaignStatus) => {

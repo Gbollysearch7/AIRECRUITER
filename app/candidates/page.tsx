@@ -35,7 +35,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { mockCandidates } from '@/lib/data/mockData';
 import { Candidate } from '@/lib/types/candidate';
 import { PipelineStage, PIPELINE_STAGE_LABELS, PIPELINE_STAGE_COLORS } from '@/lib/types/outreach';
 import { PaginationControls } from '@/components/ui/pagination-controls';
@@ -46,7 +45,8 @@ export default function CandidatesPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
-  const [candidates] = useState<Candidate[]>(mockCandidates);
+  // Candidates will be populated from search results or imported data
+  const [candidates] = useState<Candidate[]>([]);
   const [showExportModal, setShowExportModal] = useState(false);
 
   const filteredCandidates = candidates.filter(candidate => {
@@ -297,7 +297,26 @@ export default function CandidatesPage() {
           />
         )}
 
-        {filteredCandidates.length === 0 && (
+        {candidates.length === 0 ? (
+          <Card className="p-8 sm:p-12 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+              <Users className="w-8 h-8 text-primary" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2">No Candidates Yet</h3>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Start searching for candidates to add them to your talent pool.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button onClick={() => router.push('/search')} className="w-full sm:w-auto">
+                <Search className="w-4 h-4 mr-2" />
+                Search Candidates
+              </Button>
+              <Button variant="outline" onClick={() => router.push('/pipeline')} className="w-full sm:w-auto">
+                View Pipeline
+              </Button>
+            </div>
+          </Card>
+        ) : filteredCandidates.length === 0 ? (
           <div className="text-center py-12">
             <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-lg font-medium mb-2">No candidates found</p>
@@ -305,7 +324,7 @@ export default function CandidatesPage() {
               Try adjusting your search or filters
             </p>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Export Modal */}
