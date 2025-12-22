@@ -9,16 +9,23 @@ import {
 import { Candidate, SearchFilters } from '@/lib/types/candidate';
 
 // Server-side only - API key never exposed to client
-const EXA_API_KEY = process.env.EXA_API_KEY || '';
 const WEBSETS_BASE_URL = 'https://api.exa.ai/websets/v0';
 
 export class WebsetsAPI {
-  private apiKey: string;
   private baseUrl: string;
 
   constructor() {
-    this.apiKey = EXA_API_KEY;
     this.baseUrl = WEBSETS_BASE_URL;
+  }
+
+  // Lazily get API key to ensure it's read at runtime, not module load time
+  private getApiKey(): string {
+    const apiKey = process.env.EXA_API_KEY;
+    if (!apiKey) {
+      console.error('EXA_API_KEY is not set in environment variables');
+      throw new Error('EXA_API_KEY environment variable is not configured');
+    }
+    return apiKey;
   }
 
   /**
@@ -26,21 +33,27 @@ export class WebsetsAPI {
    */
   async createWebset(params: CreateWebsetRequest): Promise<CreateWebsetResponse> {
     try {
+      const apiKey = this.getApiKey();
+      console.log('Creating webset with API key:', apiKey.substring(0, 8) + '...');
+
       const response = await fetch(`${this.baseUrl}/websets`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': this.apiKey,
+          'x-api-key': apiKey,
         },
         body: JSON.stringify(params),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error('Websets API createWebset error:', response.status, errorText);
         throw new Error(`Websets API error: ${response.status} - ${errorText}`);
       }
 
-      return await response.json();
+      const result = await response.json();
+      console.log('Webset created successfully:', result.id);
+      return result;
     } catch (error) {
       console.error('Error creating webset:', error);
       throw error;
@@ -52,15 +65,18 @@ export class WebsetsAPI {
    */
   async getWebset(websetId: string): Promise<GetWebsetResponse> {
     try {
+      const apiKey = this.getApiKey();
+
       const response = await fetch(`${this.baseUrl}/websets/${websetId}`, {
         method: 'GET',
         headers: {
-          'x-api-key': this.apiKey,
+          'x-api-key': apiKey,
         },
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error('Websets API getWebset error:', response.status, errorText);
         throw new Error(`Websets API error: ${response.status} - ${errorText}`);
       }
 
@@ -83,6 +99,7 @@ export class WebsetsAPI {
     }
   ): Promise<ListWebsetItemsResponse> {
     try {
+      const apiKey = this.getApiKey();
       const queryParams = new URLSearchParams();
       if (options?.cursor) queryParams.append('cursor', options.cursor);
       if (options?.limit) queryParams.append('limit', options.limit.toString());
@@ -95,12 +112,13 @@ export class WebsetsAPI {
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'x-api-key': this.apiKey,
+          'x-api-key': apiKey,
         },
       });
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error('Websets API listWebsetItems error:', response.status, errorText);
         throw new Error(`Websets API error: ${response.status} - ${errorText}`);
       }
 
