@@ -36,6 +36,7 @@ import { SavedSearchesSidebar } from '@/components/search/SavedSearchesSidebar';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useSearchStore } from '@/lib/stores/useSearchStore';
 import { useSavedSearchesStore } from '@/lib/stores/useSavedSearchesStore';
+import { useUsageStore } from '@/lib/stores/useUsageStore';
 import { exaApi } from '@/lib/api/exa';
 import { Candidate, SearchFilters } from '@/lib/types/candidate';
 import { mockCandidates } from '@/lib/data/mockData';
@@ -76,6 +77,7 @@ function SearchResultsContent() {
   const [showExportModal, setShowExportModal] = useState(false);
 
   const { addRecentSearch } = useSavedSearchesStore();
+  const { recordSearch } = useUsageStore();
 
   // Pagination for search results
   const {
@@ -138,6 +140,9 @@ function SearchResultsContent() {
 
       // Track this as a recent search
       addRecentSearch(searchTerm);
+
+      // Record search usage for dashboard stats
+      recordSearch(searchTerm, results.length);
     } catch (error) {
       console.error('Search error:', error);
       toast({

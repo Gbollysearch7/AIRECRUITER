@@ -279,46 +279,8 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           </div>
         )}
 
-        {/* Outreach Section */}
-        {!collapsed && (
-          <div className="mb-4">
-            <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Outreach
-            </div>
-            <div className="space-y-1">
-              {outreachItems.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <motion.button
-                    key={item.href}
-                    onClick={() => handleNavClick(item.href)}
-                    whileHover={{ x: 4 }}
-                    className={cn(
-                      'w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-primary text-white'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                    )}
-                  >
-                    {item.icon}
-                    <span className="flex-1 text-left">{item.title}</span>
-                    {item.badge && (
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          'ml-auto text-xs',
-                          isActive && 'bg-white/20 text-white'
-                        )}
-                      >
-                        {item.badge}
-                      </Badge>
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {/* Outreach Section - Hidden for now */}
+        {/* TODO: Re-enable when outreach feature is ready */}
 
         {/* Analytics Section */}
         {!collapsed && (

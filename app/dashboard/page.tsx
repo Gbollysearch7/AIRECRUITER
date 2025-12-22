@@ -6,32 +6,44 @@ import {
   Search,
   Sparkles,
   Users,
-  TrendingUp,
   Bot,
-  Target,
-  Clock,
-  Star,
   ArrowRight,
   Zap,
-  Plus,
-  BookmarkPlus,
-  Timer,
-  DollarSign,
-  UserCheck,
-  Eye,
   Brain,
+  CreditCard,
+  History,
+  BarChart3,
+  ListChecks,
+  Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useRouter } from 'next/navigation';
+import { useUsageStore } from '@/lib/stores/useUsageStore';
+import { useListsStore } from '@/lib/stores/useListsStore';
+import { usePipelineStore } from '@/lib/stores/usePipelineStore';
 
 export default function DashboardPage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+
+  const {
+    totalSearches,
+    searchesThisMonth,
+    creditsRemaining,
+    creditsUsedThisMonth,
+    monthlyCreditsLimit,
+    totalCandidatesFound,
+    searchHistory,
+    getUsagePercentage,
+  } = useUsageStore();
+
+  const { lists } = useListsStore();
+  const { candidates: pipelineCandidates } = usePipelineStore();
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -39,150 +51,165 @@ export default function DashboardPage() {
     }
   };
 
-  // Example search suggestions for new users
+  // Search suggestions
   const searchSuggestions = [
     'Senior React developers in San Francisco',
     'AI/ML engineers with startup experience',
     'Product designers with B2B SaaS background',
   ];
 
-  // Key outcome stats from pitch deck
-  const keyOutcomes = [
+  // Stats cards data
+  const statsCards = [
     {
-      label: '+95% Faster',
-      sublabel: 'Shortlisting',
-      description: 'Near-instant results',
-      icon: Timer,
-      bgColor: 'bg-green-100 dark:bg-green-950',
-      textColor: 'text-green-600'
-    },
-    {
-      label: '+85% More',
-      sublabel: 'Qualified',
-      description: 'High-fit candidates',
-      icon: UserCheck,
+      label: 'Searches This Month',
+      value: searchesThisMonth,
+      icon: Search,
       bgColor: 'bg-blue-100 dark:bg-blue-950',
-      textColor: 'text-blue-600'
+      textColor: 'text-blue-600',
     },
     {
-      label: '-80% Cost',
-      sublabel: 'Per Hire',
-      description: 'Reduce agency fees',
-      icon: DollarSign,
+      label: 'Credits Remaining',
+      value: creditsRemaining,
+      total: monthlyCreditsLimit,
+      icon: CreditCard,
+      bgColor: 'bg-green-100 dark:bg-green-950',
+      textColor: 'text-green-600',
+      showProgress: true,
+    },
+    {
+      label: 'Candidates Found',
+      value: totalCandidatesFound,
+      icon: Users,
       bgColor: 'bg-purple-100 dark:bg-purple-950',
-      textColor: 'text-purple-600'
+      textColor: 'text-purple-600',
     },
     {
-      label: '10x Faster',
-      sublabel: 'Productivity',
-      description: 'Automate sourcing',
-      icon: Zap,
+      label: 'In Pipeline',
+      value: pipelineCandidates.length,
+      icon: Layers,
       bgColor: 'bg-orange-100 dark:bg-orange-950',
-      textColor: 'text-orange-600'
+      textColor: 'text-orange-600',
     },
   ];
 
-  // Candidates will be populated from search results and lists
-  const recentCandidates: Array<{
-    id: string;
-    name: string;
-    title: string;
-    company: string;
-    matchScore: number;
-    status: string;
-    semanticMatch: boolean;
-  }> = [];
+  // Format time ago
+  const formatTimeAgo = (date: Date) => {
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
 
-  // Agents will be populated when user creates them
-  const activeAgents: Array<{ name: string; found: number; status: string }> = [];
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return `${diffDays}d ago`;
+  };
 
   return (
     <AppLayout>
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
           <h1 className="text-2xl sm:text-3xl font-bold mb-2">
-            Welcome back, <span className="text-primary">Recruiter</span>
+            Welcome back
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground">
             Find top passive candidates your competitors can't reach
           </p>
         </motion.div>
 
-        {/* Key Outcomes Stats - From Pitch Deck */}
+        {/* Stats Cards */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4"
         >
-          {keyOutcomes.map((stat) => (
-            <Card key={stat.label} className="p-4 sm:p-6 hover:shadow-lg transition-shadow">
-              <div className="flex items-center justify-between mb-2 sm:mb-3">
-                <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg ${stat.bgColor} flex items-center justify-center ${stat.textColor}`}>
-                  <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+          {statsCards.map((stat) => (
+            <Card key={stat.label} className="p-4 sm:p-6">
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-10 h-10 rounded-lg ${stat.bgColor} flex items-center justify-center ${stat.textColor}`}>
+                  <stat.icon className="w-5 h-5" />
                 </div>
+                {stat.showProgress && (
+                  <Badge variant="secondary" className="text-xs">
+                    {getUsagePercentage()}% used
+                  </Badge>
+                )}
               </div>
-              <p className="text-lg sm:text-2xl font-bold mb-0.5">{stat.label}</p>
-              <p className="text-xs sm:text-sm font-medium text-foreground">{stat.sublabel}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 hidden sm:block">{stat.description}</p>
+              <p className="text-2xl sm:text-3xl font-bold mb-1">
+                {stat.value.toLocaleString()}
+                {stat.total && (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    /{stat.total}
+                  </span>
+                )}
+              </p>
+              <p className="text-xs sm:text-sm text-muted-foreground">{stat.label}</p>
+              {stat.showProgress && (
+                <Progress
+                  value={getUsagePercentage()}
+                  className="mt-3 h-2"
+                />
+              )}
             </Card>
           ))}
         </motion.div>
 
-        {/* Prominent Search */}
+        {/* Main Search Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card className="p-4 sm:p-6 lg:p-8 border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 sm:mb-6">
+          <Card className="p-6 sm:p-8 border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <Brain className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Brain className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold">Semantic AI Search</h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Describe the role naturally
+                  <h2 className="text-xl font-semibold">AI-Powered Search</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Describe your ideal candidate naturally
                   </p>
                 </div>
               </div>
-              <Badge variant="secondary" className="self-start sm:ml-auto bg-primary/10 text-primary text-xs">
+              <Badge variant="secondary" className="self-start sm:ml-auto bg-primary/10 text-primary">
                 <Sparkles className="w-3 h-3 mr-1" />
-                LLM Powered
+                Semantic Search
               </Badge>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Try: Senior React engineers in SF..."
+                  placeholder="Try: Senior React engineers who worked at FAANG..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  className="pl-10 sm:pl-12 h-12 sm:h-14 text-sm sm:text-base border-2 focus-visible:ring-primary"
+                  className="pl-12 h-14 text-base border-2 focus-visible:ring-primary"
                 />
               </div>
               <Button
                 size="lg"
                 onClick={handleSearch}
-                className="h-12 sm:h-14 px-6 sm:px-8 bg-primary text-white hover:bg-primary/90"
+                className="h-14 px-8 bg-primary text-white hover:bg-primary/90 text-base"
               >
-                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                Search
+                <Search className="w-5 h-5 mr-2" />
+                Search Candidates
               </Button>
             </div>
 
-            {/* Search Suggestions */}
-            <div className="mt-4 sm:mt-6 space-y-2">
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">Try these searches:</p>
+            {/* Quick Search Suggestions */}
+            <div className="mt-6 space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Quick searches:</p>
               <div className="flex flex-wrap gap-2">
                 {searchSuggestions.map((search, idx) => (
                   <Button
@@ -193,10 +220,10 @@ export default function DashboardPage() {
                       setSearchQuery(search);
                       router.push(`/search?q=${encodeURIComponent(search)}`);
                     }}
-                    className="text-[10px] sm:text-xs h-7 sm:h-8"
+                    className="text-xs h-8"
                   >
-                    <Sparkles className="w-3 h-3 mr-1 hidden sm:inline text-primary" />
-                    <span className="truncate max-w-[150px] sm:max-w-none">{search}</span>
+                    <Sparkles className="w-3 h-3 mr-1 text-primary" />
+                    {search}
                   </Button>
                 ))}
               </div>
@@ -204,76 +231,52 @@ export default function DashboardPage() {
           </Card>
         </motion.div>
 
-        <div className="grid lg:grid-cols-3 gap-4 sm:gap-6">
-          {/* Recent Candidates */}
-          <div className="lg:col-span-2 order-2 lg:order-1">
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Recent Searches */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="lg:col-span-2"
+          >
             <Card>
               <div className="p-4 sm:p-6 border-b border-border flex items-center justify-between">
-                <div>
-                  <h3 className="text-base sm:text-lg font-semibold">Top Matches</h3>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">AI-ranked by relevance</p>
+                <div className="flex items-center gap-2">
+                  <History className="w-5 h-5 text-muted-foreground" />
+                  <h3 className="text-lg font-semibold">Recent Searches</h3>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => router.push('/candidates')}
-                  className="text-xs sm:text-sm"
-                >
-                  View All
-                  <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 ml-1 sm:ml-2" />
-                </Button>
+                <Badge variant="secondary">{searchHistory.length} searches</Badge>
               </div>
-              {recentCandidates.length > 0 ? (
+              {searchHistory.length > 0 ? (
                 <div className="divide-y divide-border">
-                  {recentCandidates.map((candidate, idx) => (
+                  {searchHistory.slice(0, 5).map((item, idx) => (
                     <motion.div
-                      key={candidate.id}
+                      key={item.id}
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.3 + idx * 0.1 }}
+                      transition={{ delay: 0.2 + idx * 0.05 }}
                       className="p-4 sm:p-6 hover:bg-accent/5 transition-colors cursor-pointer"
-                      onClick={() => router.push(`/candidates/${candidate.id}`)}
+                      onClick={() => router.push(`/search?q=${encodeURIComponent(item.query)}`)}
                     >
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <Avatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0">
-                          <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm sm:text-base">
-                            {candidate.name
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2 sm:gap-4 mb-1">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                                <h4 className="font-semibold text-sm sm:text-base truncate">{candidate.name}</h4>
-                                {candidate.semanticMatch && (
-                                  <Badge variant="secondary" className="text-[10px] sm:text-xs bg-primary/10 text-primary hidden sm:flex">
-                                    <Brain className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
-                                    Semantic
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                                {candidate.title} at {candidate.company}
-                              </p>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <div className="text-lg sm:text-2xl font-bold text-primary">
-                                {candidate.matchScore}%
-                              </div>
-                              <p className="text-[10px] sm:text-xs text-muted-foreground">match</p>
-                            </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <Search className="w-5 h-5 text-primary" />
                           </div>
-                          <div className="flex items-center gap-2 mt-2 sm:mt-3">
-                            <Badge variant="secondary" className="text-[10px] sm:text-xs">
-                              {candidate.status}
-                            </Badge>
-                            <Button size="sm" variant="outline" className="text-xs h-7 sm:h-8 hidden sm:flex">
-                              View Profile
-                            </Button>
+                          <div className="min-w-0">
+                            <p className="font-medium truncate">{item.query}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {item.resultsCount} candidates found
+                            </p>
                           </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs text-muted-foreground hidden sm:block">
+                            {formatTimeAgo(item.timestamp)}
+                          </span>
+                          <Button variant="ghost" size="sm">
+                            <ArrowRight className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
                     </motion.div>
@@ -282,11 +285,11 @@ export default function DashboardPage() {
               ) : (
                 <div className="p-8 text-center">
                   <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                    <Users className="w-6 h-6 text-primary" />
+                    <Search className="w-6 h-6 text-primary" />
                   </div>
-                  <h4 className="font-semibold mb-2">No candidates yet</h4>
+                  <h4 className="font-semibold mb-2">No searches yet</h4>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Search for candidates to see your top matches here
+                    Start searching to see your history here
                   </p>
                   <Button onClick={() => router.push('/search')} className="bg-primary text-white">
                     <Search className="w-4 h-4 mr-2" />
@@ -295,132 +298,44 @@ export default function DashboardPage() {
                 </div>
               )}
             </Card>
-          </div>
+          </motion.div>
 
-          {/* Sidebar */}
-          <div className="space-y-4 sm:space-y-6 order-1 lg:order-2">
-            {/* Value Proposition Card - Hidden on mobile to save space */}
-            <Card className="p-4 sm:p-6 bg-gradient-to-br from-primary/10 to-transparent border-primary/20 hidden sm:block">
-              <div className="flex items-center gap-2 mb-3">
-                <Target className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-                <h3 className="font-semibold text-sm sm:text-base">Why Talist.ai?</h3>
+          {/* Right Sidebar */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="space-y-6"
+          >
+            {/* Usage Overview */}
+            <Card className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold">Usage Overview</h3>
               </div>
-              <ul className="space-y-2 text-xs sm:text-sm">
-                <li className="flex items-start gap-2">
-                  <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Reach passive candidates</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Brain className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Semantic AI understands context</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Results in minutes</span>
-                </li>
-              </ul>
-            </Card>
-
-            {/* Quick Actions - Show first on mobile */}
-            <Card className="lg:hidden">
-              <div className="p-3 sm:p-4 border-b border-border">
-                <h3 className="font-semibold text-sm sm:text-base">Quick Actions</h3>
-              </div>
-              <div className="p-3 sm:p-4 grid grid-cols-3 gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 text-xs"
-                  onClick={() => router.push('/search')}
-                >
-                  <Search className="w-4 h-4 mb-1" />
-                  Search
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 text-xs"
-                  onClick={() => router.push('/agents')}
-                >
-                  <Bot className="w-4 h-4 mb-1" />
-                  Agents
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 text-xs"
-                  onClick={() => router.push('/candidates')}
-                >
-                  <Users className="w-4 h-4 mb-1" />
-                  Candidates
-                </Button>
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-muted-foreground">Credits Used</span>
+                    <span className="font-medium">{creditsUsedThisMonth}/{monthlyCreditsLimit}</span>
+                  </div>
+                  <Progress value={getUsagePercentage()} className="h-2" />
+                </div>
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div className="text-center p-3 bg-muted/50 rounded-lg">
+                    <p className="text-2xl font-bold">{totalSearches}</p>
+                    <p className="text-xs text-muted-foreground">Total Searches</p>
+                  </div>
+                  <div className="text-center p-3 bg-muted/50 rounded-lg">
+                    <p className="text-2xl font-bold">{lists.length}</p>
+                    <p className="text-xs text-muted-foreground">Saved Lists</p>
+                  </div>
+                </div>
               </div>
             </Card>
 
-            {/* Active AI Agents */}
+            {/* Quick Actions */}
             <Card>
-              <div className="p-3 sm:p-4 border-b border-border flex items-center justify-between">
-                <h3 className="font-semibold text-sm sm:text-base">Active AI Agents</h3>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => router.push('/agents')}
-                  className="h-7 w-7 sm:h-8 sm:w-8 p-0"
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-              {activeAgents.length > 0 ? (
-                <div className="p-3 sm:p-4 space-y-2 sm:space-y-3">
-                  {activeAgents.map((agent, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between hover:bg-accent/5 p-2 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-2 h-2 rounded-full ${
-                            agent.status === 'active'
-                              ? 'bg-green-500 animate-pulse'
-                              : 'bg-yellow-500'
-                          }`}
-                        />
-                        <span className="text-xs sm:text-sm font-medium">{agent.name}</span>
-                      </div>
-                      <span className="text-[10px] sm:text-xs text-muted-foreground">
-                        {agent.found} found
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-4 text-center">
-                  <p className="text-sm text-muted-foreground mb-3">
-                    No active agents yet
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => router.push('/agents')}
-                    className="text-xs"
-                  >
-                    <Plus className="w-3 h-3 mr-1" />
-                    Create Agent
-                  </Button>
-                </div>
-              )}
-              <div className="p-3 sm:p-4 border-t border-border">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs sm:text-sm"
-                  onClick={() => router.push('/agents')}
-                >
-                  View All Agents
-                  <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 ml-2" />
-                </Button>
-              </div>
-            </Card>
-
-            {/* Quick Actions - Desktop only */}
-            <Card className="hidden lg:block">
               <div className="p-4 border-b border-border">
                 <h3 className="font-semibold">Quick Actions</h3>
               </div>
@@ -436,18 +351,46 @@ export default function DashboardPage() {
                 <Button
                   variant="outline"
                   className="w-full justify-start"
+                  onClick={() => router.push('/lists')}
+                >
+                  <ListChecks className="w-4 h-4 mr-2" />
+                  View Lists ({lists.length})
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => router.push('/pipeline')}
+                >
+                  <Layers className="w-4 h-4 mr-2" />
+                  View Pipeline ({pipelineCandidates.length})
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
                   onClick={() => router.push('/agents')}
                 >
                   <Bot className="w-4 h-4 mr-2" />
-                  Create AI Agent
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <BookmarkPlus className="w-4 h-4 mr-2" />
-                  Saved Searches
+                  AI Agents
                 </Button>
               </div>
             </Card>
-          </div>
+
+            {/* Upgrade Card - Shows when usage is high */}
+            {getUsagePercentage() > 70 && (
+              <Card className="p-6 bg-gradient-to-br from-primary/10 to-transparent border-primary/20">
+                <div className="flex items-center gap-2 mb-3">
+                  <Zap className="w-5 h-5 text-primary" />
+                  <h3 className="font-semibold">Running Low on Credits</h3>
+                </div>
+                <p className="text-sm text-muted-foreground mb-4">
+                  You've used {getUsagePercentage()}% of your monthly credits. Upgrade for unlimited searches.
+                </p>
+                <Button className="w-full bg-primary text-white">
+                  Upgrade Plan
+                </Button>
+              </Card>
+            )}
+          </motion.div>
         </div>
       </div>
     </AppLayout>
