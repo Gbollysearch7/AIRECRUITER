@@ -30,13 +30,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Campaign, CampaignStatus } from '@/lib/types/outreach';
+import { CampaignStatus } from '@/lib/types/outreach';
+import { useCampaignsStore } from '@/lib/stores/useCampaignsStore';
+import { CreateCampaignModal } from '@/components/campaigns/CreateCampaignModal';
+import { toast } from 'sonner';
 
 export default function CampaignsPage() {
-  // Campaigns will be populated from store/API - starting empty
-  const [campaigns] = useState<Campaign[]>([]);
+  const { campaigns, launchCampaign, pauseCampaign, resumeCampaign, deleteCampaign } = useCampaignsStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const getStatusConfig = (status: CampaignStatus) => {
     const configs = {
@@ -102,7 +116,10 @@ export default function CampaignsPage() {
               Manage and track your email outreach campaigns
             </p>
           </div>
-          <Button className="bg-primary text-white hover:bg-primary/90">
+          <Button
+            className="bg-primary text-white hover:bg-primary/90"
+            onClick={() => setShowCreateModal(true)}
+          >
             <Plus className="w-4 h-4 mr-2" />
             Create Campaign
           </Button>
@@ -255,17 +272,26 @@ export default function CampaignsPage() {
                               Edit
                             </DropdownMenuItem>
                             {campaign.status === CampaignStatus.ACTIVE ? (
-                              <DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => {
+                                pauseCampaign(campaign.id);
+                                toast.success(`Campaign "${campaign.name}" paused`);
+                              }}>
                                 <Pause className="w-4 h-4 mr-2" />
                                 Pause Campaign
                               </DropdownMenuItem>
                             ) : campaign.status === CampaignStatus.PAUSED ? (
-                              <DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => {
+                                resumeCampaign(campaign.id);
+                                toast.success(`Campaign "${campaign.name}" resumed`);
+                              }}>
                                 <Play className="w-4 h-4 mr-2" />
                                 Resume Campaign
                               </DropdownMenuItem>
                             ) : null}
-                            <DropdownMenuItem className="text-red-600">
+                            <DropdownMenuItem
+                              className="text-red-600"
+                              onClick={() => setDeleteConfirmId(campaign.id)}
+                            >
                               <Trash2 className="w-4 h-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
@@ -364,7 +390,14 @@ export default function CampaignsPage() {
                           View Analytics
                         </Button>
                         {campaign.status === CampaignStatus.DRAFT && (
-                          <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
+                          <Button
+                            size="sm"
+                            className="bg-primary text-white hover:bg-primary/90"
+                            onClick={() => {
+                              launchCampaign(campaign.id);
+                              toast.success(`Campaign "${campaign.name}" launched!`);
+                            }}
+                          >
                             <Play className="w-4 h-4 mr-2" />
                             Launch Campaign
                           </Button>
@@ -388,13 +421,51 @@ export default function CampaignsPage() {
             <p className="text-muted-foreground mb-6">
               Create your first campaign to start reaching out to candidates
             </p>
-            <Button className="bg-primary text-white hover:bg-primary/90">
+            <Button
+              className="bg-primary text-white hover:bg-primary/90"
+              onClick={() => setShowCreateModal(true)}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Create Your First Campaign
             </Button>
           </Card>
         )}
       </div>
+
+      {/* Create Campaign Modal */}
+      <CreateCampaignModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteConfirmId} onOpenChange={() => setDeleteConfirmId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Campaign?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this campaign and all its analytics data.
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => {
+                if (deleteConfirmId) {
+                  const campaign = campaigns.find((c) => c.id === deleteConfirmId);
+                  deleteCampaign(deleteConfirmId);
+                  toast.success(`Campaign "${campaign?.name}" deleted`);
+                  setDeleteConfirmId(null);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }

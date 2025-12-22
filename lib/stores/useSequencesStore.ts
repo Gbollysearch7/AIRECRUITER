@@ -4,10 +4,7 @@ import {
   EmailSequence,
   SequenceStep,
   SequenceEnrollment,
-  SequenceCondition,
-  SequenceAction,
 } from '@/lib/types/outreach';
-import { mockEmailSequences } from '@/lib/data/mockData';
 
 interface SequencesState {
   sequences: EmailSequence[];
@@ -57,7 +54,7 @@ const generateStepId = () => `step_${Date.now()}_${Math.random().toString(36).su
 export const useSequencesStore = create<SequencesState>()(
   persist(
     (set, get) => ({
-      sequences: mockEmailSequences,
+      sequences: [],
       enrollments: [],
 
       // Sequence CRUD

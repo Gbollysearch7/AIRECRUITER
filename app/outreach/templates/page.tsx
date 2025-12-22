@@ -26,13 +26,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { TEMPLATE_CATEGORY_LABELS, TemplateCategory, EmailTemplate } from '@/lib/types/outreach';
+import { TEMPLATE_CATEGORY_LABELS, TemplateCategory } from '@/lib/types/outreach';
+import { useTemplatesStore } from '@/lib/stores/useTemplatesStore';
+import { CreateTemplateModal } from '@/components/templates/CreateTemplateModal';
+import { toast } from 'sonner';
 
 export default function TemplatesPage() {
-  // Templates will be populated from store/API - starting empty
-  const [templates] = useState<EmailTemplate[]>([]);
+  const { templates, deleteTemplate, duplicateTemplate } = useTemplatesStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const getCategoryColor = (category: TemplateCategory) => {
     const colorMap: Record<TemplateCategory, string> = {
@@ -65,7 +79,10 @@ export default function TemplatesPage() {
               Create and manage email templates for your outreach campaigns
             </p>
           </div>
-          <Button className="bg-primary text-white hover:bg-primary/90">
+          <Button
+            className="bg-primary text-white hover:bg-primary/90"
+            onClick={() => setShowCreateModal(true)}
+          >
             <Plus className="w-4 h-4 mr-2" />
             Create Template
           </Button>
@@ -216,11 +233,17 @@ export default function TemplatesPage() {
                               <Edit className="w-4 h-4 mr-2" />
                               Edit
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
+                              duplicateTemplate(template.id);
+                              toast.success(`Template duplicated successfully`);
+                            }}>
                               <Copy className="w-4 h-4 mr-2" />
                               Duplicate
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
+                            <DropdownMenuItem
+                              className="text-red-600"
+                              onClick={() => setDeleteConfirmId(template.id)}
+                            >
                               <Trash2 className="w-4 h-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
@@ -306,13 +329,51 @@ export default function TemplatesPage() {
             <p className="text-muted-foreground mb-6">
               Create your first email template to start outreach
             </p>
-            <Button className="bg-primary text-white hover:bg-primary/90">
+            <Button
+              className="bg-primary text-white hover:bg-primary/90"
+              onClick={() => setShowCreateModal(true)}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Create Your First Template
             </Button>
           </Card>
         )}
       </div>
+
+      {/* Create Template Modal */}
+      <CreateTemplateModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteConfirmId} onOpenChange={() => setDeleteConfirmId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Template?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this template. Any campaigns using this template
+              will need to select a different one. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => {
+                if (deleteConfirmId) {
+                  const template = templates.find((t) => t.id === deleteConfirmId);
+                  deleteTemplate(deleteConfirmId);
+                  toast.success(`Template "${template?.name}" deleted`);
+                  setDeleteConfirmId(null);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }

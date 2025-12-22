@@ -26,18 +26,19 @@ import {
 } from '@/components/ui/select';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { KanbanBoard } from '@/components/pipeline/KanbanBoard';
+import { AddToPipelineModal } from '@/components/pipeline/AddToPipelineModal';
 import { PipelineStage, PIPELINE_STAGE_LABELS } from '@/lib/types/outreach';
 import { Candidate } from '@/lib/types/candidate';
-import { useToast } from '@/hooks/use-toast';
+import { usePipelineStore } from '@/lib/stores/usePipelineStore';
+import { toast } from 'sonner';
 
 export default function PipelinePage() {
   const router = useRouter();
-  const { toast } = useToast();
-  // Pipeline candidates will come from store/API - starting empty
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const { candidates, updateStage, getStats } = usePipelineStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStage, setFilterStage] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [showAddModal, setShowAddModal] = useState(false);
 
   // Filter candidates based on search and stage filter
   const filteredCandidates = candidates.filter((candidate) => {
@@ -65,16 +66,8 @@ export default function PipelinePage() {
   }, {} as Record<string, Candidate[]>);
 
   const handleStageChange = (candidateId: string, newStage: PipelineStage) => {
-    setCandidates((prev) =>
-      prev.map((c) =>
-        c.id === candidateId ? { ...c, pipelineStage: newStage } : c
-      )
-    );
-
-    toast({
-      title: 'Stage updated',
-      description: `Candidate moved to ${PIPELINE_STAGE_LABELS[newStage]}`,
-    });
+    updateStage(candidateId, newStage);
+    toast.success(`Candidate moved to ${PIPELINE_STAGE_LABELS[newStage]}`);
   };
 
   const handleCandidateClick = (candidate: Candidate) => {
@@ -105,7 +98,10 @@ export default function PipelinePage() {
               <Filter className="w-4 h-4 mr-2" />
               Filter
             </Button>
-            <Button className="bg-primary text-white hover:bg-primary/90">
+            <Button
+              className="bg-primary text-white hover:bg-primary/90"
+              onClick={() => setShowAddModal(true)}
+            >
               <Users className="w-4 h-4 mr-2" />
               Add Candidates
             </Button>
@@ -316,6 +312,12 @@ export default function PipelinePage() {
           </>
         )}
       </div>
+
+      {/* Add to Pipeline Modal */}
+      <AddToPipelineModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+      />
     </AppLayout>
   );
 }

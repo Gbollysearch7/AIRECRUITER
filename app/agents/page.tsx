@@ -6,7 +6,6 @@ import {
   Bot,
   Play,
   Pause,
-  Settings,
   Trash2,
   Plus,
   Clock,
@@ -20,22 +19,24 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { AppLayout } from '@/components/layout/AppLayout';
-
-interface Agent {
-  id: string;
-  name: string;
-  description: string;
-  status: 'active' | 'paused' | 'stopped';
-  query: string;
-  profilesFound: number;
-  lastRun: Date;
-  nextRun: Date;
-  frequency: 'hourly' | 'daily' | 'weekly';
-}
+import { useAgentsStore } from '@/lib/stores/useAgentsStore';
+import { CreateAgentModal } from '@/components/agents/CreateAgentModal';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function AgentsPage() {
-  // Agents will be populated from store/API - starting empty
-  const [agents] = useState<Agent[]>([]);
+  const { agents, pauseAgent, resumeAgent, deleteAgent } = useAgentsStore();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -63,6 +64,23 @@ export default function AgentsPage() {
     }
   };
 
+  const handlePauseResume = (agent: { id: string; status: string; name: string }) => {
+    if (agent.status === 'active') {
+      pauseAgent(agent.id);
+      toast.success(`Agent "${agent.name}" paused`);
+    } else {
+      resumeAgent(agent.id);
+      toast.success(`Agent "${agent.name}" resumed`);
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    const agent = agents.find((a) => a.id === id);
+    deleteAgent(id);
+    toast.success(`Agent "${agent?.name}" deleted`);
+    setDeleteConfirmId(null);
+  };
+
   return (
     <AppLayout>
       <div className="max-w-7xl mx-auto p-8">
@@ -81,7 +99,10 @@ export default function AgentsPage() {
                 Autonomous agents working 24/7 to find the perfect candidates
               </p>
             </div>
-            <Button className="bg-primary text-white hover:bg-primary/90">
+            <Button
+              className="bg-primary text-white hover:bg-primary/90"
+              onClick={() => setShowCreateModal(true)}
+            >
               <Plus className="w-4 h-4 mr-2" />
               Create Agent
             </Button>
@@ -100,7 +121,9 @@ export default function AgentsPage() {
               <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white">
                 <Bot className="w-5 h-5" />
               </div>
-              <Badge variant="secondary">{agents.filter(a => a.status === 'active').length > 0 ? 'Active' : 'None'}</Badge>
+              <Badge variant="secondary">
+                {agents.filter((a) => a.status === 'active').length > 0 ? 'Active' : 'None'}
+              </Badge>
             </div>
             <p className="text-3xl font-bold mb-1">{agents.length}</p>
             <p className="text-sm text-muted-foreground">Total Agents</p>
@@ -112,7 +135,9 @@ export default function AgentsPage() {
                 <Users className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">{agents.reduce((sum, a) => sum + a.profilesFound, 0)}</p>
+            <p className="text-3xl font-bold mb-1">
+              {agents.reduce((sum, a) => sum + a.profilesFound, 0)}
+            </p>
             <p className="text-sm text-muted-foreground">Profiles Found</p>
           </Card>
 
@@ -122,7 +147,9 @@ export default function AgentsPage() {
                 <Search className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">{agents.filter(a => a.status === 'active').length}</p>
+            <p className="text-3xl font-bold mb-1">
+              {agents.filter((a) => a.status === 'active').length}
+            </p>
             <p className="text-sm text-muted-foreground">Active Agents</p>
           </Card>
 
@@ -132,7 +159,9 @@ export default function AgentsPage() {
                 <TrendingUp className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">{agents.filter(a => a.status === 'paused').length}</p>
+            <p className="text-3xl font-bold mb-1">
+              {agents.filter((a) => a.status === 'paused').length}
+            </p>
             <p className="text-sm text-muted-foreground">Paused Agents</p>
           </Card>
         </motion.div>
@@ -163,19 +192,21 @@ export default function AgentsPage() {
                           </span>
                         </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        {agent.description}
-                      </p>
+                      <p className="text-sm text-muted-foreground mb-3">{agent.description}</p>
 
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          Last run: {agent.lastRun.toLocaleTimeString()}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          Next run: {agent.nextRun.toLocaleTimeString()}
-                        </div>
+                        {agent.lastRun && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            Last run: {new Date(agent.lastRun).toLocaleTimeString()}
+                          </div>
+                        )}
+                        {agent.nextRun && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            Next run: {new Date(agent.nextRun).toLocaleTimeString()}
+                          </div>
+                        )}
                         <Badge variant="outline" className="text-xs">
                           {agent.frequency}
                         </Badge>
@@ -185,28 +216,36 @@ export default function AgentsPage() {
 
                   <div className="flex flex-col items-end gap-3">
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-primary">
-                        {agent.profilesFound}
-                      </p>
+                      <p className="text-2xl font-bold text-primary">{agent.profilesFound}</p>
                       <p className="text-xs text-muted-foreground">profiles found</p>
                     </div>
 
                     <div className="flex items-center gap-2">
                       {agent.status === 'active' ? (
-                        <Button variant="outline" size="sm">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handlePauseResume(agent)}
+                        >
                           <Pause className="w-3 h-3 mr-1" />
                           Pause
                         </Button>
                       ) : (
-                        <Button variant="outline" size="sm" className="bg-primary text-white hover:bg-primary/90">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="bg-primary text-white hover:bg-primary/90"
+                          onClick={() => handlePauseResume(agent)}
+                        >
                           <Play className="w-3 h-3 mr-1" />
                           Resume
                         </Button>
                       )}
-                      <Button variant="outline" size="sm">
-                        <Settings className="w-3 h-3" />
-                      </Button>
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDeleteConfirmId(agent.id)}
+                      >
                         <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
@@ -240,7 +279,11 @@ export default function AgentsPage() {
               <p className="text-muted-foreground mb-6 max-w-md mx-auto">
                 Set up an AI agent to automatically search for candidates 24/7
               </p>
-              <Button size="lg" className="bg-primary text-white hover:bg-primary/90">
+              <Button
+                size="lg"
+                className="bg-primary text-white hover:bg-primary/90"
+                onClick={() => setShowCreateModal(true)}
+              >
                 <Plus className="w-4 h-4 mr-2" />
                 Create New Agent
               </Button>
@@ -248,6 +291,31 @@ export default function AgentsPage() {
           </motion.div>
         )}
       </div>
+
+      {/* Create Agent Modal */}
+      <CreateAgentModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteConfirmId} onOpenChange={() => setDeleteConfirmId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Agent?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this agent and stop all scheduled searches. This action
+              cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
