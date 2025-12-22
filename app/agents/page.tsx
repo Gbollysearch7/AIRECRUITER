@@ -34,41 +34,8 @@ interface Agent {
 }
 
 export default function AgentsPage() {
-  const [agents] = useState<Agent[]>([
-    {
-      id: '1',
-      name: 'Senior React Developers',
-      description: 'Finding experienced React developers in San Francisco',
-      status: 'active',
-      query: 'Senior React developers in San Francisco with 5+ years experience',
-      profilesFound: 147,
-      lastRun: new Date('2024-01-15T10:30:00'),
-      nextRun: new Date('2024-01-15T14:30:00'),
-      frequency: 'hourly',
-    },
-    {
-      id: '2',
-      name: 'AI/ML Engineers',
-      description: 'FAANG AI/ML talent search',
-      status: 'active',
-      query: 'AI/ML engineers from FAANG companies',
-      profilesFound: 89,
-      lastRun: new Date('2024-01-15T09:00:00'),
-      nextRun: new Date('2024-01-16T09:00:00'),
-      frequency: 'daily',
-    },
-    {
-      id: '3',
-      name: 'Product Designers',
-      description: 'B2B SaaS product design specialists',
-      status: 'paused',
-      query: 'Product designers with B2B SaaS experience',
-      profilesFound: 62,
-      lastRun: new Date('2024-01-14T16:00:00'),
-      nextRun: new Date('2024-01-21T16:00:00'),
-      frequency: 'weekly',
-    },
-  ]);
+  // Agents will be populated from store/API - starting empty
+  const [agents] = useState<Agent[]>([]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -133,9 +100,9 @@ export default function AgentsPage() {
               <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white">
                 <Bot className="w-5 h-5" />
               </div>
-              <Badge variant="secondary">Active</Badge>
+              <Badge variant="secondary">{agents.filter(a => a.status === 'active').length > 0 ? 'Active' : 'None'}</Badge>
             </div>
-            <p className="text-3xl font-bold mb-1">3</p>
+            <p className="text-3xl font-bold mb-1">{agents.length}</p>
             <p className="text-sm text-muted-foreground">Total Agents</p>
           </Card>
 
@@ -145,7 +112,7 @@ export default function AgentsPage() {
                 <Users className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">298</p>
+            <p className="text-3xl font-bold mb-1">{agents.reduce((sum, a) => sum + a.profilesFound, 0)}</p>
             <p className="text-sm text-muted-foreground">Profiles Found</p>
           </Card>
 
@@ -155,8 +122,8 @@ export default function AgentsPage() {
                 <Search className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">47</p>
-            <p className="text-sm text-muted-foreground">Searches Today</p>
+            <p className="text-3xl font-bold mb-1">{agents.filter(a => a.status === 'active').length}</p>
+            <p className="text-sm text-muted-foreground">Active Agents</p>
           </Card>
 
           <Card className="p-6">
@@ -165,8 +132,8 @@ export default function AgentsPage() {
                 <TrendingUp className="w-5 h-5" />
               </div>
             </div>
-            <p className="text-3xl font-bold mb-1">+24%</p>
-            <p className="text-sm text-muted-foreground">vs Last Week</p>
+            <p className="text-3xl font-bold mb-1">{agents.filter(a => a.status === 'paused').length}</p>
+            <p className="text-sm text-muted-foreground">Paused Agents</p>
           </Card>
         </motion.div>
 
@@ -258,27 +225,28 @@ export default function AgentsPage() {
           ))}
         </div>
 
-        {/* Create Agent CTA */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-12"
-        >
-          <Card className="p-12 text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-              <Bot className="w-8 h-8 text-primary" />
-            </div>
-            <h3 className="text-2xl font-bold mb-2">Create Your First Agent</h3>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Set up an AI agent to automatically search for candidates 24/7
-            </p>
-            <Button size="lg" className="bg-primary text-white hover:bg-primary/90">
-              <Plus className="w-4 h-4 mr-2" />
-              Create New Agent
-            </Button>
-          </Card>
-        </motion.div>
+        {/* Empty State */}
+        {agents.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="p-12 text-center">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Bot className="w-8 h-8 text-primary" />
+              </div>
+              <h3 className="text-2xl font-bold mb-2">Create Your First Agent</h3>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                Set up an AI agent to automatically search for candidates 24/7
+              </p>
+              <Button size="lg" className="bg-primary text-white hover:bg-primary/90">
+                <Plus className="w-4 h-4 mr-2" />
+                Create New Agent
+              </Button>
+            </Card>
+          </motion.div>
+        )}
       </div>
     </AppLayout>
   );

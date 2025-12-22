@@ -599,23 +599,9 @@ export default function SettingsPage() {
 
             <Card className="p-6">
               <h3 className="text-lg font-semibold mb-4">Billing History</h3>
-              <div className="space-y-3">
-                {[
-                  { date: 'Jan 1, 2025', amount: '$99.00', status: 'Paid' },
-                  { date: 'Dec 1, 2024', amount: '$99.00', status: 'Paid' },
-                  { date: 'Nov 1, 2024', amount: '$99.00', status: 'Paid' },
-                ].map((invoice, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div>
-                      <p className="font-medium">{invoice.date}</p>
-                      <p className="text-sm text-muted-foreground">{invoice.amount}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-green-600 font-medium">{invoice.status}</span>
-                      <Button variant="ghost" size="sm">Download</Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="text-center py-8 text-muted-foreground">
+                <CreditCard className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="text-sm">No billing history yet.</p>
               </div>
             </Card>
           </TabsContent>
@@ -631,37 +617,9 @@ export default function SettingsPage() {
                 </Button>
               </div>
 
-              <div className="space-y-3">
-                {[
-                  { name: 'John Doe', email: 'john@example.com', role: 'Admin', avatar: 'JD' },
-                  { name: 'Jane Smith', email: 'jane@example.com', role: 'Recruiter', avatar: 'JS' },
-                  { name: 'Mike Johnson', email: 'mike@example.com', role: 'Recruiter', avatar: 'MJ' },
-                ].map((member, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback>{member.avatar}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium">{member.name}</p>
-                        <p className="text-sm text-muted-foreground">{member.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Select defaultValue={member.role.toLowerCase()}>
-                        <SelectTrigger className="w-[140px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="admin">Admin</SelectItem>
-                          <SelectItem value="recruiter">Recruiter</SelectItem>
-                          <SelectItem value="viewer">Viewer</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button variant="ghost" size="sm">Remove</Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="text-sm">No team members yet. Invite your first team member to get started.</p>
               </div>
             </Card>
 

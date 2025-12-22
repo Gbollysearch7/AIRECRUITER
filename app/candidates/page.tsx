@@ -126,7 +126,7 @@ export default function CandidatesPage() {
               <div className="flex items-center justify-between mb-2">
                 <stat.icon className={`w-6 h-6 sm:w-8 sm:h-8 text-${stat.color}-500`} />
                 <Badge variant="secondary" className="text-xs">
-                  {Math.round((stat.value / candidates.length) * 100)}%
+                  {candidates.length > 0 ? Math.round((stat.value / candidates.length) * 100) : 0}%
                 </Badge>
               </div>
               <p className="text-xl sm:text-2xl font-bold">{stat.value}</p>
