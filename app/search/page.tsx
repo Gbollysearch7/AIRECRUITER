@@ -60,6 +60,7 @@ function SearchResultsContent() {
     setSearchProgress,
     viewMode,
     setViewMode,
+    query: storedQuery,
     setQuery,
     setSelectedCandidate,
   } = useSearchStore();
@@ -92,9 +93,12 @@ function SearchResultsContent() {
 
   useEffect(() => {
     if (query) {
-      setQuery(query);
       setSearchQuery(query);
-      performSearch(query);
+      // Only perform search if query changed or no candidates cached
+      if (query !== storedQuery || candidates.length === 0) {
+        setQuery(query);
+        performSearch(query);
+      }
     }
   }, [query]);
 
