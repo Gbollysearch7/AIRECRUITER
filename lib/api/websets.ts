@@ -11,6 +11,9 @@ import { Candidate, SearchFilters } from '@/lib/types/candidate';
 // Server-side only - API key never exposed to client
 const WEBSETS_BASE_URL = 'https://api.exa.ai/websets/v0';
 
+// Minimum match score threshold - candidates below this are filtered out
+const MIN_MATCH_SCORE = 90;
+
 export class WebsetsAPI {
   private baseUrl: string;
 
@@ -181,8 +184,221 @@ export class WebsetsAPI {
   }
 
   /**
+   * Parse the user's search query to extract specific requirements
+   * This helps create strict criteria for matching
+   */
+  private parseSearchQuery(query: string): {
+    role: string;
+    seniority: string | null;
+    skills: string[];
+    location: string | null;
+    companies: string[];
+    experience: string | null;
+    industry: string | null;
+  } {
+    const lowerQuery = query.toLowerCase();
+
+    // Extract seniority level
+    const seniorityPatterns = [
+      { pattern: /\b(senior|sr\.?)\b/i, level: 'Senior' },
+      { pattern: /\b(junior|jr\.?)\b/i, level: 'Junior' },
+      { pattern: /\b(mid[- ]?level|mid)\b/i, level: 'Mid-level' },
+      { pattern: /\b(lead|principal|staff)\b/i, level: 'Lead/Principal' },
+      { pattern: /\b(director|head of)\b/i, level: 'Director' },
+      { pattern: /\b(vp|vice president)\b/i, level: 'VP' },
+      { pattern: /\b(c-level|cto|ceo|cfo|coo)\b/i, level: 'Executive' },
+    ];
+
+    let seniority: string | null = null;
+    for (const { pattern, level } of seniorityPatterns) {
+      if (pattern.test(query)) {
+        seniority = level;
+        break;
+      }
+    }
+
+    // Extract location - look for common patterns
+    const locationPatterns = [
+      /\bin\s+([A-Z][a-zA-Z\s]+(?:,\s*[A-Z]{2})?)/,
+      /\bfrom\s+([A-Z][a-zA-Z\s]+(?:,\s*[A-Z]{2})?)/,
+      /\b(San Francisco|New York|NYC|LA|Los Angeles|Seattle|Austin|Boston|Chicago|Denver|Miami|Atlanta|remote)/i,
+      /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*),?\s*(?:CA|NY|TX|WA|MA|CO|FL|GA|IL)/,
+    ];
+
+    let location: string | null = null;
+    for (const pattern of locationPatterns) {
+      const match = query.match(pattern);
+      if (match) {
+        location = match[1] || match[0];
+        break;
+      }
+    }
+
+    // Extract skills/technologies - comprehensive list
+    const techSkills = [
+      // Programming Languages
+      'JavaScript', 'TypeScript', 'Python', 'Java', 'Go', 'Golang', 'Rust', 'C++', 'C#', 'Ruby', 'PHP', 'Swift', 'Kotlin', 'Scala', 'R',
+      // Frontend
+      'React', 'React.js', 'Vue', 'Vue.js', 'Angular', 'Next.js', 'Svelte', 'HTML', 'CSS', 'Tailwind', 'SASS', 'Redux',
+      // Backend
+      'Node.js', 'Node', 'Express', 'Django', 'Flask', 'FastAPI', 'Spring', 'Rails', 'Laravel', '.NET', 'GraphQL', 'REST',
+      // Data/ML/AI
+      'Machine Learning', 'ML', 'AI', 'Artificial Intelligence', 'Deep Learning', 'NLP', 'Computer Vision', 'TensorFlow', 'PyTorch', 'Data Science', 'Data Engineering', 'ETL', 'Spark', 'Hadoop',
+      // Cloud/DevOps
+      'AWS', 'Azure', 'GCP', 'Google Cloud', 'Docker', 'Kubernetes', 'K8s', 'Terraform', 'CI/CD', 'Jenkins', 'DevOps', 'SRE',
+      // Databases
+      'SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Elasticsearch', 'DynamoDB', 'Cassandra', 'Neo4j',
+      // Mobile
+      'iOS', 'Android', 'React Native', 'Flutter', 'Mobile',
+      // Other
+      'Blockchain', 'Web3', 'Solidity', 'Crypto', 'Security', 'Cybersecurity', 'Product', 'Design', 'UX', 'UI', 'Figma',
+    ];
+
+    const foundSkills: string[] = [];
+    for (const skill of techSkills) {
+      const skillRegex = new RegExp(`\\b${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+      if (skillRegex.test(query)) {
+        foundSkills.push(skill);
+      }
+    }
+
+    // Extract company mentions
+    const companyPatterns = [
+      /\b(?:at|from|worked at|experience at)\s+([A-Z][a-zA-Z0-9\s&]+?)(?:\s+(?:and|or|,|with|who)|\s*$)/gi,
+      /\b(FAANG|MAANG|Google|Meta|Facebook|Amazon|Apple|Netflix|Microsoft|Uber|Airbnb|Stripe|OpenAI|Anthropic|Tesla|SpaceX|LinkedIn|Twitter|X|Salesforce|Oracle|IBM|Intel|NVIDIA|Adobe|Spotify|Snap|Pinterest|Dropbox|Slack|Zoom|Shopify|Square|PayPal|Coinbase|Robinhood)\b/gi,
+    ];
+
+    const companies: string[] = [];
+    for (const pattern of companyPatterns) {
+      let match;
+      while ((match = pattern.exec(query)) !== null) {
+        const company = match[1].trim();
+        if (company.length > 1 && !companies.includes(company)) {
+          companies.push(company);
+        }
+      }
+    }
+
+    // Extract years of experience
+    const expPatterns = [
+      /(\d+)\+?\s*(?:years?|yrs?)\s*(?:of\s*)?(?:experience)?/i,
+      /(?:experience|exp)[\s:]+(\d+)\+?\s*(?:years?|yrs?)?/i,
+    ];
+
+    let experience: string | null = null;
+    for (const pattern of expPatterns) {
+      const match = query.match(pattern);
+      if (match) {
+        experience = `${match[1]}+ years`;
+        break;
+      }
+    }
+
+    // Extract industry
+    const industryPatterns = [
+      /\b(fintech|finance|banking|healthtech|healthcare|edtech|education|e-?commerce|retail|SaaS|B2B|B2C|enterprise|startup|gaming|media|entertainment|real estate|proptech|insurtech|logistics|transportation|travel|food|agtech|cleantech|climate|biotech|pharma)\b/gi,
+    ];
+
+    let industry: string | null = null;
+    for (const pattern of industryPatterns) {
+      const match = query.match(pattern);
+      if (match) {
+        industry = match[1];
+        break;
+      }
+    }
+
+    // Extract the core role (remove qualifiers to get base role)
+    let role = query
+      .replace(/\b(senior|junior|lead|principal|staff|mid-?level|sr\.?|jr\.?)\b/gi, '')
+      .replace(/\bin\s+[A-Za-z\s,]+$/i, '')
+      .replace(/\bwith\s+.+$/i, '')
+      .replace(/\bwho\s+.+$/i, '')
+      .replace(/\bat\s+.+$/i, '')
+      .replace(/\bfrom\s+.+$/i, '')
+      .trim();
+
+    return {
+      role,
+      seniority,
+      skills: foundSkills,
+      location,
+      companies,
+      experience,
+      industry,
+    };
+  }
+
+  /**
+   * Build strict criteria from parsed query
+   * Each criterion is a MUST-HAVE requirement
+   */
+  private buildStrictCriteria(parsed: ReturnType<typeof this.parseSearchQuery>): Array<{ description: string }> {
+    const criteria: Array<{ description: string }> = [];
+
+    // Role criterion - MANDATORY
+    if (parsed.role) {
+      criteria.push({
+        description: `MUST be a ${parsed.role}. Their current or recent job title must clearly indicate they work as a ${parsed.role}.`,
+      });
+    }
+
+    // Seniority criterion - if specified
+    if (parsed.seniority) {
+      criteria.push({
+        description: `MUST be at ${parsed.seniority} level. Their job title or experience must clearly indicate ${parsed.seniority} level experience.`,
+      });
+    }
+
+    // Skills criteria - each skill is MANDATORY if specified
+    if (parsed.skills.length > 0) {
+      // Group skills together for clearer matching
+      criteria.push({
+        description: `MUST have demonstrated professional experience with ${parsed.skills.join(', ')}. Look for these technologies/skills mentioned in their profile, job descriptions, or projects.`,
+      });
+    }
+
+    // Location criterion - if specified
+    if (parsed.location) {
+      criteria.push({
+        description: `MUST be located in or willing to work in ${parsed.location}. Their profile should indicate they are based in or have worked in ${parsed.location}.`,
+      });
+    }
+
+    // Company experience criterion - if specified
+    if (parsed.companies.length > 0) {
+      const companyList = parsed.companies.join(' or ');
+      criteria.push({
+        description: `SHOULD have worked at ${companyList} or similar tier companies. Look for experience at these companies or comparable organizations.`,
+      });
+    }
+
+    // Experience level criterion - if specified
+    if (parsed.experience) {
+      criteria.push({
+        description: `MUST have at least ${parsed.experience} of professional experience in their field.`,
+      });
+    }
+
+    // Industry criterion - if specified
+    if (parsed.industry) {
+      criteria.push({
+        description: `SHOULD have experience in the ${parsed.industry} industry or similar sectors.`,
+      });
+    }
+
+    // Always add a professional relevance criterion
+    criteria.push({
+      description: `MUST be a professional with a verifiable work history. They should have a LinkedIn profile or professional online presence.`,
+    });
+
+    return criteria;
+  }
+
+  /**
    * Helper method to search for candidates using Websets API
    * This creates a webset, waits for completion, and returns candidates
+   * Only returns candidates with 90%+ match score
    */
   async searchCandidates(
     filters: SearchFilters,
@@ -190,38 +406,50 @@ export class WebsetsAPI {
   ): Promise<Candidate[]> {
     const { query, location, skills, companies, limit = 25 } = filters;
 
-    // Build a sophisticated search query
-    let searchQuery = query;
+    // Parse the query to extract specific requirements
+    const parsed = this.parseSearchQuery(query);
 
-    if (location) {
-      searchQuery += ` in ${location}`;
+    // Merge in any additional filters from the SearchFilters
+    if (location && !parsed.location) {
+      parsed.location = location;
     }
-
     if (skills && skills.length > 0) {
-      searchQuery += ` with skills: ${skills.join(', ')}`;
+      parsed.skills = [...new Set([...parsed.skills, ...skills])];
     }
-
     if (companies && companies.length > 0) {
-      searchQuery += ` from companies: ${companies.join(', ')}`;
+      parsed.companies = [...new Set([...parsed.companies, ...companies])];
     }
 
-    // Create criteria for better matching
-    const criteria = [];
-    if (skills && skills.length > 0) {
-      criteria.push({
-        description: `Has experience with ${skills.join(' or ')}`,
-      });
+    console.log('Parsed search query:', JSON.stringify(parsed, null, 2));
+
+    // Build the optimized search query
+    let searchQuery = parsed.role;
+    if (parsed.seniority) {
+      searchQuery = `${parsed.seniority} ${searchQuery}`;
     }
-    if (location) {
-      criteria.push({
-        description: `Located in or willing to work in ${location}`,
-      });
+    if (parsed.skills.length > 0) {
+      searchQuery += ` specializing in ${parsed.skills.join(', ')}`;
     }
+    if (parsed.location) {
+      searchQuery += ` based in ${parsed.location}`;
+    }
+    if (parsed.companies.length > 0) {
+      searchQuery += ` with experience at ${parsed.companies.join(', ')}`;
+    }
+    if (parsed.experience) {
+      searchQuery += ` with ${parsed.experience} experience`;
+    }
+
+    console.log('Optimized search query:', searchQuery);
+
+    // Build strict criteria
+    const criteria = this.buildStrictCriteria(parsed);
+    console.log('Search criteria:', JSON.stringify(criteria, null, 2));
 
     // Create enrichments to get contact info
     const enrichments = [
       {
-        description: 'Find the professional email address',
+        description: 'Find the professional email address for contacting this person',
         format: 'email' as const,
       },
       {
@@ -229,23 +457,24 @@ export class WebsetsAPI {
         format: 'url' as const,
       },
       {
-        description: 'Find the GitHub profile URL if available',
+        description: 'Find the GitHub profile URL if they are a developer',
         format: 'url' as const,
       },
     ];
 
-    // Use the limit from filters (default 25, max 100)
-    const resultsCount = Math.min(Math.max(limit, 1), 100);
+    // Request more results than needed since we'll filter by match score
+    // Request 2x the limit to ensure we have enough after filtering
+    const requestCount = Math.min(Math.max(limit * 2, 20), 100);
 
     // Create webset with search
     const webset = await this.createWebset({
       search: {
         query: searchQuery,
-        count: resultsCount,
+        count: requestCount,
         entity: {
           type: 'person',
         },
-        criteria: criteria.length > 0 ? criteria : undefined,
+        criteria: criteria,
       },
       enrichments,
       externalId: `search-${Date.now()}`,
@@ -259,20 +488,32 @@ export class WebsetsAPI {
 
     // Get all items (candidates)
     const itemsResponse = await this.listWebsetItems(completedWebset.id, {
-      limit: resultsCount,
+      limit: requestCount,
     });
 
-    // Transform WebsetItems to Candidates
-    const candidates = this.transformItemsToCandidates(itemsResponse.data);
+    // Transform WebsetItems to Candidates with strict scoring
+    const allCandidates = this.transformItemsToCandidates(itemsResponse.data, parsed);
 
-    // Enforce strict results limit - return exactly the requested count
-    return candidates.slice(0, resultsCount);
+    // Filter to only include candidates with 90%+ match score
+    const qualifiedCandidates = allCandidates
+      .filter(c => c.matchScore >= MIN_MATCH_SCORE)
+      .sort((a, b) => b.matchScore - a.matchScore);
+
+    console.log(`Total candidates found: ${allCandidates.length}`);
+    console.log(`Candidates with ${MIN_MATCH_SCORE}%+ match: ${qualifiedCandidates.length}`);
+
+    // Return up to the requested limit
+    return qualifiedCandidates.slice(0, limit);
   }
 
   /**
    * Transform WebsetItems to our Candidate type
+   * Uses parsed query for additional validation and scoring
    */
-  private transformItemsToCandidates(items: WebsetItem[]): Candidate[] {
+  private transformItemsToCandidates(
+    items: WebsetItem[],
+    parsed?: ReturnType<typeof this.parseSearchQuery>
+  ): Candidate[] {
     const candidates: Candidate[] = [];
 
     for (const item of items) {
@@ -282,6 +523,12 @@ export class WebsetsAPI {
       }
 
       const person = item.properties.person;
+
+      // Skip if essential data is missing
+      if (!person.name || person.name.trim() === '') {
+        console.log('Skipping candidate with missing name');
+        continue;
+      }
 
       // Extract enrichment data with null safety
       const enrichments = item.enrichments || [];
@@ -293,8 +540,8 @@ export class WebsetsAPI {
         (e) => e.format === 'url' && e.result?.length > 0 && e.result[0]?.includes('github')
       );
 
-      // Calculate match score from evaluations
-      const matchScore = this.calculateMatchScore(item.evaluations);
+      // Calculate match score with strict validation
+      const matchScore = this.calculateStrictMatchScore(item, parsed);
 
       // Extract skills from evaluations and description
       const skills = this.extractSkills(item);
@@ -326,7 +573,89 @@ export class WebsetsAPI {
   }
 
   /**
-   * Calculate match score from evaluations
+   * Calculate match score with strict validation
+   * Considers both API evaluations and our own validation
+   */
+  private calculateStrictMatchScore(
+    item: WebsetItem,
+    parsed?: ReturnType<typeof this.parseSearchQuery>
+  ): number {
+    const evaluations = item.evaluations || [];
+
+    // If no evaluations, we can't properly score - mark as low match
+    if (evaluations.length === 0) {
+      return 50; // Low score without evaluations
+    }
+
+    // Count evaluation results
+    const yesCount = evaluations.filter((e) => e.satisfied === 'yes').length;
+    const maybeCount = evaluations.filter((e) => e.satisfied === 'maybe').length;
+    const noCount = evaluations.filter((e) => e.satisfied === 'no').length;
+    const totalCount = evaluations.length;
+
+    // If any "no" on critical criteria, significantly reduce score
+    // Each "no" reduces the maximum possible score
+    const noPenalty = noCount * 15;
+
+    // Base score from evaluations
+    // yes = full points, maybe = half points, no = 0 points
+    const baseScore = ((yesCount + maybeCount * 0.5) / totalCount) * 100;
+
+    // Apply penalty for "no" evaluations
+    let adjustedScore = Math.max(baseScore - noPenalty, 0);
+
+    // Additional validation against parsed query if available
+    if (parsed) {
+      const person = item.properties.person;
+      const title = (person?.position || '').toLowerCase();
+      const description = (item.properties.description || '').toLowerCase();
+      const profileText = `${title} ${description}`;
+
+      // Check if role matches (critical)
+      if (parsed.role) {
+        const roleWords = parsed.role.toLowerCase().split(/\s+/);
+        const roleMatches = roleWords.some(word =>
+          word.length > 2 && profileText.includes(word)
+        );
+        if (!roleMatches) {
+          adjustedScore = Math.min(adjustedScore, 70); // Cap if role doesn't match
+        }
+      }
+
+      // Check if skills match
+      if (parsed.skills.length > 0) {
+        const matchedSkills = parsed.skills.filter(skill =>
+          profileText.includes(skill.toLowerCase())
+        );
+        const skillMatchRatio = matchedSkills.length / parsed.skills.length;
+        if (skillMatchRatio < 0.5) {
+          adjustedScore = Math.min(adjustedScore, 75); // Cap if less than 50% skills match
+        }
+      }
+
+      // Check seniority match
+      if (parsed.seniority) {
+        const seniorityLower = parsed.seniority.toLowerCase();
+        const titleHasSeniority =
+          title.includes('senior') || title.includes('sr') ||
+          title.includes('lead') || title.includes('principal') ||
+          title.includes('staff') || title.includes('director') ||
+          title.includes('head') || title.includes('vp') ||
+          title.includes('chief') || title.includes('junior') ||
+          title.includes('jr');
+
+        if (seniorityLower.includes('senior') && !title.includes('senior') && !title.includes('sr')) {
+          // Looking for senior but title doesn't indicate senior
+          adjustedScore = Math.min(adjustedScore, 80);
+        }
+      }
+    }
+
+    return Math.round(adjustedScore);
+  }
+
+  /**
+   * Calculate match score from evaluations (legacy method)
    */
   private calculateMatchScore(evaluations: any[]): number {
     if (evaluations.length === 0) return 70;
