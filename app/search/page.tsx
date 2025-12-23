@@ -29,10 +29,8 @@ import { CandidateTableView } from '@/components/candidates/CandidateTableView';
 import { BooleanSearchInput } from '@/components/search/BooleanSearchInput';
 import { CandidateCardSkeleton } from '@/components/candidates/CandidateCardSkeleton';
 import { BulkActionBar } from '@/components/search/BulkActionBar';
-import { AdvancedFilters, SearchFilters as AdvancedSearchFilters } from '@/components/search/AdvancedFilters';
 import { AddToListModal } from '@/components/candidates/AddToListModal';
 import { SaveSearchModal } from '@/components/search/SaveSearchModal';
-import { SavedSearchesSidebar } from '@/components/search/SavedSearchesSidebar';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useSearchStore } from '@/lib/stores/useSearchStore';
 import { useSavedSearchesStore } from '@/lib/stores/useSavedSearchesStore';
@@ -69,7 +67,6 @@ function SearchResultsContent() {
   const [searchQuery, setSearchQuery] = useState(query);
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
-  const [advancedFilters, setAdvancedFilters] = useState<AdvancedSearchFilters>({});
   const [resultsLimit, setResultsLimit] = useState<string>('25');
   const [customLimit, setCustomLimit] = useState<string>('');
   const [addToListCandidate, setAddToListCandidate] = useState<Candidate | null>(null);
@@ -121,9 +118,6 @@ function SearchResultsContent() {
 
       const searchFilters: SearchFilters = {
         query: searchTerm,
-        location: advancedFilters.location,
-        skills: advancedFilters.skills,
-        companies: advancedFilters.currentCompany ? [advancedFilters.currentCompany] : undefined,
       };
 
       const results = await exaApi.searchCandidates(searchFilters, getResultsCount());
@@ -298,49 +292,7 @@ function SearchResultsContent() {
         </div>
 
         {/* Main Content */}
-        <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-          {/* Filters Sidebar - Hidden on mobile */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="hidden lg:block w-80 flex-shrink-0 space-y-4"
-          >
-            {/* Saved Searches */}
-            <div className="glass-morphism sticky top-24">
-              <SavedSearchesSidebar
-                onRunSearch={(savedSearch) => {
-                  setSearchQuery(savedSearch.query);
-                  if (savedSearch.filters) {
-                    setAdvancedFilters(savedSearch.filters);
-                  }
-                  router.push(`/search?q=${encodeURIComponent(savedSearch.query)}`);
-                }}
-              />
-            </div>
-
-            {/* Advanced Filters */}
-            <div className="glass-morphism max-h-[calc(100vh-20rem)] overflow-y-auto">
-              <AdvancedFilters
-                filters={advancedFilters}
-                onFiltersChange={setAdvancedFilters}
-                onApply={() => {
-                  toast({
-                    title: 'Filters applied',
-                    description: 'Search results will be updated',
-                  });
-                  performSearch(searchQuery);
-                }}
-                onReset={() => {
-                  setAdvancedFilters({});
-                  toast({
-                    title: 'Filters reset',
-                    description: 'All filters have been cleared',
-                  });
-                }}
-              />
-            </div>
-          </motion.div>
-
+        <div className="flex flex-col gap-4 sm:gap-6">
           {/* Results */}
           <div className="flex-1">
             {/* Results Header */}
@@ -541,7 +493,7 @@ function SearchResultsContent() {
         isOpen={showSaveSearchModal}
         onClose={() => setShowSaveSearchModal(false)}
         query={searchQuery}
-        filters={advancedFilters}
+        filters={{}}
         resultsCount={candidates.length}
       />
 

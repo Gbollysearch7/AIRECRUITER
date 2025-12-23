@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {
   Home,
   Search,
-  Bot,
   Users,
   Settings,
   BarChart3,
@@ -47,12 +46,6 @@ const navItems: NavItem[] = [
     href: '/search',
     icon: <Search className="w-4 h-4" />,
     shortcut: '⌘K',
-  },
-  {
-    title: 'AI Agents',
-    href: '/agents',
-    icon: <Bot className="w-4 h-4" />,
-    badge: '3',
   },
   {
     title: 'Candidates',
