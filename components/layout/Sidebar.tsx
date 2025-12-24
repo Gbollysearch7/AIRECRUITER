@@ -4,18 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Home,
   Search,
-  Users,
   Settings,
   BarChart3,
   Target,
   ChevronLeft,
   Command,
   List,
-  Mail,
-  Repeat,
-  Send,
   Layers,
   Menu,
   X,
@@ -36,32 +31,19 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   {
-    title: 'Dashboard',
-    href: '/dashboard',
-    icon: <Home className="w-4 h-4" />,
-    shortcut: '⌘D',
-  },
-  {
     title: 'Search',
     href: '/search',
     icon: <Search className="w-4 h-4" />,
     shortcut: '⌘K',
   },
   {
-    title: 'Candidates',
-    href: '/candidates',
-    icon: <Users className="w-4 h-4" />,
-    badge: '1,248',
-  },
-];
-
-const listItems: NavItem[] = [
-  {
     title: 'My Lists',
     href: '/lists',
     icon: <List className="w-4 h-4" />,
-    badge: '3',
   },
+];
+
+const pipelineItems: NavItem[] = [
   {
     title: 'Pipeline',
     href: '/pipeline',
@@ -231,14 +213,14 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           })}
         </div>
 
-        {/* Lists Section */}
+        {/* Pipeline Section - Coming Soon */}
         {!collapsed && (
           <div className="mb-4">
             <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Lists
+              Pipeline
             </div>
             <div className="space-y-1">
-              {listItems.map((item) => {
+              {pipelineItems.map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <motion.button
@@ -254,17 +236,9 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                   >
                     {item.icon}
                     <span className="flex-1 text-left">{item.title}</span>
-                    {item.badge && (
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          'ml-auto text-xs',
-                          isActive && 'bg-white/20 text-white'
-                        )}
-                      >
-                        {item.badge}
-                      </Badge>
-                    )}
+                    <Badge variant="outline" className="ml-auto text-[10px] opacity-60">
+                      Soon
+                    </Badge>
                   </motion.button>
                 );
               })}

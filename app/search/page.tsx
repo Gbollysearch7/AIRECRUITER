@@ -13,10 +13,21 @@ import {
   Users,
   Search,
   Table2,
+  Zap,
+  CreditCard,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   Select,
   SelectContent,
@@ -67,14 +78,21 @@ function SearchResultsContent() {
   const [searchQuery, setSearchQuery] = useState(query);
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
-  const [resultsLimit, setResultsLimit] = useState<string>('25');
+  const [resultsLimit, setResultsLimit] = useState<string>('10');
   const [customLimit, setCustomLimit] = useState<string>('');
   const [addToListCandidate, setAddToListCandidate] = useState<Candidate | null>(null);
   const [showSaveSearchModal, setShowSaveSearchModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
 
   const { addRecentSearch } = useSavedSearchesStore();
-  const { recordSearch } = useUsageStore();
+  const { recordSearch, creditsRemaining, monthlyCreditsLimit, getUsagePercentage } = useUsageStore();
+
+  const usagePercentage = getUsagePercentage();
+
+  // Credit cost calculation
+  const getSearchCreditCost = () => {
+    return parseInt(resultsLimit, 10) || 10;
+  };
 
   // Pagination for search results
   const {
@@ -211,17 +229,60 @@ function SearchResultsContent() {
         onDelete={() => handleBulkAction('Delete')}
       />
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+        {/* Credits Header */}
+        <TooltipProvider>
+          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold mb-1">Search Candidates</h1>
+              <p className="text-muted-foreground text-sm">Find exceptional talent with AI-powered search</p>
+            </div>
+
+            {/* Credits Display */}
+            <Card className="p-4 bg-gradient-to-br from-card to-card/80 border-border/50">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${usagePercentage > 80 ? 'bg-orange-500/10' : 'bg-emerald-500/10'}`}>
+                    <CreditCard className={`w-5 h-5 ${usagePercentage > 80 ? 'text-orange-500' : 'text-emerald-500'}`} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl font-bold">{creditsRemaining}</span>
+                      <span className="text-sm text-muted-foreground">/ {monthlyCreditsLimit}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Credits remaining</p>
+                  </div>
+                </div>
+                <div className="hidden sm:block w-px h-10 bg-border" />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="hidden sm:flex items-center gap-2 cursor-help">
+                      <Info className="w-4 h-4 text-muted-foreground" />
+                      <div className="text-sm">
+                        <p className="font-medium">Search Cost</p>
+                        <p className="text-muted-foreground">{getSearchCreditCost()} credits</p>
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-xs">
+                    <p className="font-medium mb-1">Credit Usage</p>
+                    <p className="text-sm text-muted-foreground">Each search costs 1 credit per candidate returned. Searching for {resultsLimit} candidates will use {getSearchCreditCost()} credits.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Progress value={usagePercentage} className="mt-3 h-1.5" />
+            </Card>
+          </div>
+        </TooltipProvider>
+
         {/* Search Header */}
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4">Search Candidates</h1>
-
           {/* Boolean Search Bar */}
           <div className="max-w-4xl mb-3 sm:mb-4">
             <BooleanSearchInput
               value={searchQuery}
               onChange={setSearchQuery}
               onSearch={handleSearch}
-              placeholder="Search with boolean operators (AND, OR, NOT, &quot;exact phrase&quot;)..."
+              placeholder="Describe your ideal candidate (e.g., Senior React engineers with startup experience)..."
             />
           </div>
 

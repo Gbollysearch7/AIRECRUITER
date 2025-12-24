@@ -52,7 +52,7 @@ export const useSearchStore = create<SearchState>()(
       isSearching: false,
       searchProgress: null,
       websetId: null,
-      viewMode: 'grid',
+      viewMode: 'table',
       savedSearches: [],
       setQuery: (query) => set({ query }),
       setCandidates: (candidates) => set({ candidates }),
